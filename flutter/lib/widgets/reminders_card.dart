@@ -196,7 +196,7 @@ class _RemindersCardState extends State<RemindersCard> {
                   color: AppTheme.primaryBlue),
               title:
                   Text('Après $_days jour${_days > 1 ? 's' : ''} sans séance'),
-              subtitle: Text('Partagé avec le site', style: sub),
+              subtitle: Text('Rappel si tu ne t\'entraînes pas', style: sub),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sysiphe/models/perf.dart';
 import 'package:sysiphe/models/stats.dart';
+import 'package:sysiphe/screens/calendar_screen.dart';
 import 'package:sysiphe/services/reminders.dart';
 import 'package:sysiphe/widgets/reminders_card.dart';
 
@@ -95,6 +96,20 @@ void main() {
     await t.pumpAndSettle();
     expect(await Reminders.chosenDays(), 2);
     expect(find.text('2 jours de repos'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Récupération : tableau lisible des repos', (t) async {
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(MaterialApp(
+        home: Scaffold(body: BestRest(perfs: history()))));
+    expect(find.text('Tes meilleures séances arrivent après 1 jour de repos'),
+        findsOneWidget);
+    expect(find.text('1 jour de repos'), findsOneWidget);
+    expect(find.text('3 jours de repos'), findsOneWidget);
+    expect(find.text('4 séances'), findsNWidgets(2));
     expect(t.takeException(), isNull);
   });
 }
