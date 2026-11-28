@@ -418,7 +418,7 @@ class _RestCardState extends State<_RestCard> {
                 ],
               ),
               const SizedBox(height: 12),
-              _BestRest(perfs: [
+              BestRest(perfs: [
                 for (final p in widget.perfs)
                   if (_period.days == null ||
                       !p.date.isBefore(DateTime.now()
@@ -510,9 +510,9 @@ class _NextSession extends StatelessWidget {
 
 /// Repos le plus efficace : jours de repos qui précèdent tes meilleures
 /// séances (chaque exercice comparé à sa propre moyenne).
-class _BestRest extends StatelessWidget {
+class BestRest extends StatelessWidget {
   final List<Perf> perfs;
-  const _BestRest({required this.perfs});
+  const BestRest({required this.perfs});
 
   static String _pct(double s) {
     final d = ((s - 1) * 100).round();
@@ -531,6 +531,11 @@ class _BestRest extends StatelessWidget {
           style: theme.textTheme.bodySmall);
     }
     final best = o.bestDays;
+    String days(int d) => d >= kRestBucketMax
+        ? '$kRestBucketMax jours ou plus'
+        : d == 0
+            ? 'Sans repos (jours qui se suivent)'
+            : '$d jour${d > 1 ? 's' : ''} de repos';
     return Column(
       key: const ValueKey('best-rest'),
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -540,27 +545,48 @@ class _BestRest extends StatelessWidget {
           const SizedBox(width: 6),
           Expanded(
             child: Text(
-                'Repos le plus efficace : ${restDaysLabel(best)} '
-                '(séances ${_pct(o.bestScore)} vs ta moyenne)',
+                'Tes meilleures séances arrivent après '
+                '${best == 0 ? 'aucun jour de repos' : days(best).toLowerCase()}',
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(fontWeight: FontWeight.w600)),
           ),
         ]),
         const SizedBox(height: 4),
-        Wrap(spacing: 6, runSpacing: 4, children: [
-          for (final b in o.buckets)
-            Chip(
-              visualDensity: VisualDensity.compact,
-              backgroundColor: b.days == best ? Colors.green.shade50 : null,
-              label: Text('${restDaysLabel(b.days)} : ${_pct(b.score)} '
-                  '(${b.sessions})',
-                  style: const TextStyle(fontSize: 12)),
-            ),
-        ]),
         Text(
-            'Chaque exercice comparé à sa moyenne ; entre parenthèses, le '
-            'nombre de séances.',
+            'Pour chaque durée de repos avant une séance : la performance de '
+            'ces séances comparée à ta moyenne, et combien il y en a eu.',
             style: theme.textTheme.bodySmall),
+        const SizedBox(height: 4),
+        for (final b in o.buckets)
+          Container(
+            key: ValueKey('best-rest-${b.days}'),
+            margin: const EdgeInsets.symmetric(vertical: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: b.days == best ? Colors.green.shade50 : null,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Row(children: [
+              Expanded(child: Text(days(b.days))),
+              SizedBox(
+                width: 56,
+                child: Text(_pct(b.score),
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: b.score >= 1
+                            ? Colors.green.shade700
+                            : Colors.orange.shade800)),
+              ),
+              SizedBox(
+                width: 84,
+                child: Text(
+                    '${b.sessions} séance${b.sessions > 1 ? 's' : ''}',
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodySmall),
+              ),
+            ]),
+          ),
       ],
     );
   }

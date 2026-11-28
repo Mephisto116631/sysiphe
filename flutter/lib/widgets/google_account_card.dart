@@ -104,10 +104,8 @@ class _GoogleAccountCardState extends State<GoogleAccountCard> {
                 ? 'Associer mon compte Google'
                 : 'Associé à $email'),
             subtitle: Text(email == null
-                ? 'Retrouve tes profils sans PIN sur un autre téléphone ou '
-                    'sur le site'
-                : 'Sur un autre téléphone ou sur le site : « Se connecter '
-                    'avec Google »'),
+                ? 'Retrouve tes profils sans PIN sur un autre téléphone'
+                : 'Sur un autre téléphone : « Se connecter avec Google »'),
             trailing: _busy
                 ? const SizedBox.square(
                     dimension: 20,
