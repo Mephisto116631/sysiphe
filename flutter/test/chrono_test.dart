@@ -126,7 +126,8 @@ void main() {
     var now = DateTime(2026, 11, 17, 10);
     final got = <int>[];
     await pump(t, () => now, got,
-        extra: {chronoTargetKey('Planche'): 60}, exo: 'Planche');
+        extra: {chronoTargetKey('Planche'): 60, kChronoOvertimeKey: true},
+        exo: 'Planche');
     expect(find.text('Objectif'), findsOneWidget);
     await t.tap(find.text('Démarrer'));
     await t.pump();
@@ -142,6 +143,45 @@ void main() {
     await t.pump();
     expect(got, [65]);
     await t.pump(const Duration(seconds: 1)); // fin des vibrations différées
+  });
+
+  testWidgets('sans dépassement (défaut) : arrêt tout seul à l\'objectif',
+      (t) async {
+    var now = DateTime(2026, 12, 2, 10);
+    final got = <int>[];
+    await pump(t, () => now, got,
+        extra: {chronoTargetKey('Gainage'): 30}, exo: 'Gainage');
+    await t.tap(find.text('Démarrer'));
+    await t.pump();
+    now = now.add(const Duration(seconds: 30, milliseconds: 50));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(got, [30]);
+    expect(find.text('Démarrer'), findsOneWidget);
+    await t.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('pause : le temps s\'arrête puis reprend', (t) async {
+    var now = DateTime(2026, 12, 2, 10);
+    final got = <int>[];
+    await pump(t, () => now, got);
+    await t.tap(find.text('Démarrer'));
+    await t.pump();
+    now = now.add(const Duration(seconds: 10));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const ValueKey('chrono-pause')));
+    await t.pump();
+    expect(find.text('En pause'), findsOneWidget);
+    now = now.add(const Duration(minutes: 2)); // pause : ne compte pas
+    await t.pump(const Duration(milliseconds: 100));
+    expect(find.text('0:10.0'), findsOneWidget);
+    await t.tap(find.byTooltip('Reprendre'));
+    await t.pump();
+    now = now.add(const Duration(seconds: 5));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.text('Arrêter'));
+    await t.pump();
+    expect(got, [15]);
+    expect(fx.said, containsAllInOrder(['Pause', 'Reprise']));
   });
 
   testWidgets('objectif mémorisé par exercice, temps personnalisé', (t) async {
@@ -174,7 +214,8 @@ void main() {
   testWidgets('bips : 3 derniers tics de la préparation, départ, objectif',
       (t) async {
     var now = DateTime(2026, 11, 17, 10);
-    await pump(t, () => now, <int>[], pre: 5, extra: {kChronoTargetKey: 10});
+    await pump(t, () => now, <int>[],
+        pre: 5, extra: {kChronoTargetKey: 10, kChronoOvertimeKey: true});
     await t.tap(find.text('Démarrer'));
     await t.pump();
     expect(fx.awake, [true]); // écran maintenu allumé
@@ -218,7 +259,8 @@ void main() {
 
   testWidgets('annonces vocales : 10 secondes, objectif, minutes', (t) async {
     var now = DateTime(2026, 11, 17, 10);
-    await pump(t, () => now, <int>[], extra: {kChronoTargetKey: 30});
+    await pump(t, () => now, <int>[],
+        extra: {kChronoTargetKey: 30, kChronoOvertimeKey: true});
     await t.tap(find.text('Démarrer'));
     await t.pump();
     for (var i = 0; i < 95; i++) {
@@ -304,7 +346,7 @@ void main() {
       await t.pump();
       expect(fx.said, ['Série 1 sur 3']);
       await wait(20);
-      await t.tap(find.text('Arrêter'));
+      await t.tap(find.text('Couper'));
       await t.pump();
       await t.pump();
       expect(saved, [20]);
@@ -312,10 +354,10 @@ void main() {
       expect(find.textContaining('série 2/3 ensuite'), findsOneWidget);
       await wait(61); // fin du repos → série 2 relancée seule
       await t.pump();
-      expect(find.text('Arrêter'), findsOneWidget);
+      expect(find.text('Couper'), findsOneWidget);
       expect(fx.said.last, 'Série 2 sur 3');
       await wait(25);
-      await t.tap(find.text('Arrêter'));
+      await t.tap(find.text('Couper'));
       await t.pump();
       await t.pump();
       // « Passer » saute le repos.
@@ -324,13 +366,69 @@ void main() {
       await t.pump();
       expect(fx.said.last, 'Série 3 sur 3');
       await wait(30);
-      await t.tap(find.text('Arrêter'));
+      await t.tap(find.text('Couper'));
       await t.pump();
       await t.pump();
       expect(saved, [20, 25, 30]);
       expect(fx.said.last, 'Terminé, bravo');
       expect(find.text('Démarrer'), findsOneWidget);
       expect(fx.awake.last, false);
+      rest.dispose();
+      await t.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('couper une série continue ; tout arrêter enregistre et stoppe',
+        (t) async {
+      var now = DateTime(2026, 12, 2, 10);
+      SharedPreferences.setMockInitialValues({
+        kChronoPreKey: 0,
+        chronoSetsKey('Planche'): 3,
+        chronoTargetKey('Planche'): 60,
+      });
+      final rest = RestTimer(now: () => now);
+      rest.setSeconds(60);
+      final saved = <int>[];
+      await t.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Chrono(
+              now: () => now,
+              exercice: 'Planche',
+              fx: fx,
+              rest: rest,
+              onStop: (_) => fail('pas d\'onStop en enchaînement'),
+              onChainStop: (sec) async {
+                saved.add(sec);
+                rest.start();
+                return true;
+              },
+            ),
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Démarrer'));
+      await t.pump();
+      now = now.add(const Duration(seconds: 40)); // objectif 60 s non atteint
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.text('Couper'));
+      await t.pump();
+      await t.pump();
+      expect(saved, [40]);
+      expect(find.text('Passer'), findsOneWidget); // la suite continue
+      await t.tap(find.text('Passer'));
+      await t.pump();
+      await t.pump();
+      expect(fx.said.last, 'Série 2 sur 3');
+      now = now.add(const Duration(seconds: 35));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.tap(find.byKey(const ValueKey('chrono-stop-all')));
+      await t.pump();
+      await t.pump();
+      expect(saved, [40, 35]);
+      expect(fx.said.last, 'Séries arrêtées');
+      expect(find.text('Démarrer'), findsOneWidget);
       rest.dispose();
       await t.pump(const Duration(seconds: 1));
     });

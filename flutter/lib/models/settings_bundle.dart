@@ -32,6 +32,7 @@ const kDeviceKeys = <String, Type>{
   'chrono_sound_mode': int,
   'chrono_pre_seconds': int,
   'chrono_fullscreen': bool,
+  'chrono_overtime': bool,
   'chrono_target_seconds': int,
   'chrono_sets': int,
   'minuteur_config': String,

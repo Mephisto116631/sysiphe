@@ -22,6 +22,11 @@ const kChronoTargetChoices = [0, 30, 45, 60, 90, 120]; // 0 = libre
 /// avec le repos.
 const kChronoFullKey = 'chrono_fullscreen';
 
+/// Continuer après l'objectif (« +0:05 ») ; désactivé par défaut : le chrono
+/// s'arrête tout seul à l'objectif et enregistre ce temps. Réglages →
+/// Entraînement.
+const kChronoOvertimeKey = 'chrono_overtime';
+
 /// Nombre de séries enchaînées (1 = une seule), mémorisé par exercice.
 const kChronoSetsKey = 'chrono_sets';
 const kChronoSetsChoices = [1, 2, 3, 4, 5];
@@ -131,6 +136,8 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   bool _chain = false; // enchaînement en cours
   bool _waitingRest = false; // entre deux séries
   bool _saving = false;
+  bool _overtime = false; // continuer après l'objectif
+  DateTime? _pausedAt; // série en pause
   int _lastSpoken = -1; // dernière annonce (secondes restantes / minutes)
   Route<void>? _fullRoute;
   final _rev = ValueNotifier<int>(0); // redessine la vue plein écran
@@ -160,6 +167,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   }
 
   bool get _running => _start != null;
+  bool get _paused => _pausedAt != null;
   bool get _counting => _goAt != null;
 
   @override
@@ -195,8 +203,10 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
           (p.getBool(kChronoSoundKey) == false ? 0 : 2);
       final full = p.getBool(kChronoFullKey) ?? false;
       final sets = p.getInt(chronoSetsKey(widget.exercice)) ?? 1;
+      final over = p.getBool(kChronoOvertimeKey) ?? false;
       if (!mounted) return;
       setState(() {
+        _overtime = over;
         _soundMode = mode.clamp(0, 2);
         _sets = sets.clamp(1, 20);
         _fullPref = full;
@@ -405,15 +415,40 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     _tick?.cancel();
     _goAt = null;
     _start = at;
+    _pausedAt = null;
     _elapsed = _now().difference(at);
     _lastBeep = -1;
+    _runTick();
+    setState(() {});
+  }
+
+  void _runTick() {
+    _tick?.cancel();
     _tick = Timer.periodic(const Duration(milliseconds: 100), (_) {
-      if (!mounted) return;
+      if (!mounted || _start == null) return;
       setState(() => _elapsed = _now().difference(_start!));
       _targetFeedback();
       _announce();
     });
-    setState(() {});
+  }
+
+  /// Pause : le temps s'arrête ; Reprendre repart d'où on en était.
+  void _togglePause() {
+    if (!_running) return;
+    if (_paused) {
+      // Le départ recule de la durée de la pause : le temps ne compte pas.
+      _start = _start!.add(_now().difference(_pausedAt!));
+      _pausedAt = null;
+      _say('Reprise');
+      _runTick();
+      setState(() => _elapsed = _now().difference(_start!));
+    } else {
+      _tick?.cancel();
+      _cancelAlerts();
+      _pausedAt = _now();
+      _say('Pause');
+      setState(() => _elapsed = _pausedAt!.difference(_start!));
+    }
   }
 
   /// Tics sur les 3 dernières secondes de l'objectif, triple vibration à zéro.
@@ -429,6 +464,8 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
           const Duration(milliseconds: 180), HapticFeedback.heavyImpact);
       Future.delayed(
           const Duration(milliseconds: 360), HapticFeedback.heavyImpact);
+      // Sans dépassement : la série s'arrête à l'objectif.
+      if (!_overtime) _end();
       return;
     }
     final sec = (leftMs / 1000).ceil();
@@ -459,17 +496,25 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     }
   }
 
-  void _end() {
+  /// Fin de la série (« Arrêter » / « Couper la série », ou objectif
+  /// atteint sans dépassement). [stopAll] : en enchaînement, enregistre la
+  /// série puis arrête tout (pas de repos ni de série suivante).
+  void _end({bool stopAll = false}) {
     _tick?.cancel();
     _cancelAlerts();
-    final e = _now().difference(_start!);
+    var e = (_pausedAt ?? _now()).difference(_start!);
+    // Sans dépassement, jamais plus que l'objectif (app en arrière-plan…).
+    if (!_overtime && _target > 0 && e.inSeconds > _target) {
+      e = Duration(seconds: _target);
+    }
     setState(() {
       _start = null;
+      _pausedAt = null;
       _elapsed = e;
     });
     final s = (e.inMilliseconds / 1000).round();
     if (_chain && s > 0) {
-      _continueChain(s);
+      _continueChain(s, stopAll: stopAll);
       return;
     }
     _chain = false;
@@ -479,8 +524,8 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   }
 
   /// Enchaînement : enregistre la série, attend la fin du repos, relance.
-  Future<void> _continueChain(int s) async {
-    final last = _setIdx >= _sets;
+  Future<void> _continueChain(int s, {bool stopAll = false}) async {
+    final last = stopAll || _setIdx >= _sets;
     setState(() {
       _saving = true;
       _waitingRest = !last;
@@ -489,7 +534,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() => _saving = false);
     if (!ok || last) {
-      if (ok) _say('Terminé, bravo');
+      if (ok) _say(stopAll ? 'Séries arrêtées' : 'Terminé, bravo');
       _stopChain();
       return;
     }
@@ -512,7 +557,10 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   // Écran éteint / autre app : notification à l'heure de l'objectif.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused && _target > 0 && !_reached) {
+    if (state == AppLifecycleState.paused &&
+        _target > 0 &&
+        !_reached &&
+        !_paused) {
       final DateTime? start = _start ?? _goAt;
       if (start == null) return;
       final end = start.add(Duration(seconds: _target));
@@ -587,6 +635,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
           ? '${_setTag}Mets-toi en position… objectif ${formatDuree(_target)}'
           : '${_setTag}Mets-toi en position…';
     }
+    if (_running && _paused) return '${_setTag}En pause';
     if (_running && _over) {
       return '${_setTag}Objectif atteint 🎯 — total '
           '${_fmt(_elapsed.inMilliseconds, tenths: false)}';
@@ -711,6 +760,20 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
                   onPressed: _stopChain,
                   icon: const Icon(Icons.close),
                 ),
+              if (_running)
+                IconButton(
+                  key: const ValueKey('chrono-pause'),
+                  tooltip: _paused ? 'Reprendre' : 'Pause',
+                  onPressed: _saving ? null : _togglePause,
+                  icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+                ),
+              if (_running && _chain)
+                IconButton(
+                  key: const ValueKey('chrono-stop-all'),
+                  tooltip: 'Tout arrêter (enregistre cette série)',
+                  onPressed: _saving ? null : () => _end(stopAll: true),
+                  icon: const Icon(Icons.close),
+                ),
               IconButton(
                 tooltip: 'Plein écran',
                 onPressed: _openFull,
@@ -735,7 +798,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
               label: Text(_waitingRest
                   ? 'Passer'
                   : _running
-                      ? 'Arrêter'
+                      ? (_chain ? 'Couper' : 'Arrêter')
                       : _counting
                           ? 'Annuler'
                           : 'Démarrer'),
@@ -799,7 +862,9 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
               ],
             ),
         ],
-        if (_counting || _waitingRest || (_running && _chain && !_over))
+        if (_counting ||
+            _waitingRest ||
+            (_running && (_paused || (_chain && !_over))))
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(_hint ?? '',
@@ -840,7 +905,11 @@ class _FullView extends StatelessWidget {
               final hint = s._hint;
               final progress = s._progress;
               final touch = s._running
-                  ? 'Touche l\'écran pour arrêter'
+                  ? s._paused
+                      ? 'Touche l\'écran pour reprendre'
+                      : s._chain
+                          ? 'Touche l\'écran pour couper la série'
+                          : 'Touche l\'écran pour arrêter'
                   : s._waitingRest
                       ? 'Touche l\'écran pour passer le repos'
                       : null;
@@ -848,7 +917,11 @@ class _FullView extends StatelessWidget {
               // sans viser le bouton depuis la position de planche.
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: s._running || s._waitingRest ? s._press : null,
+                onTap: s._running && s._paused
+                    ? s._togglePause
+                    : s._running || s._waitingRest
+                        ? s._press
+                        : null,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -936,9 +1009,37 @@ class _FullView extends StatelessWidget {
                               ? 'Passer le repos'
                               : s._counting
                                   ? 'Annuler'
-                                  : 'Arrêter'),
+                                  : s._chain
+                                      ? 'Couper la série'
+                                      : 'Arrêter'),
                         ),
                       ),
+                      if (s._running)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            TextButton.icon(
+                              key: const ValueKey('chrono-full-pause'),
+                              onPressed: s._saving ? null : s._togglePause,
+                              icon: Icon(
+                                  s._paused ? Icons.play_arrow : Icons.pause,
+                                  color: Colors.white70),
+                              label: Text(s._paused ? 'Reprendre' : 'Pause',
+                                  style:
+                                      const TextStyle(color: Colors.white70)),
+                            ),
+                            if (s._chain)
+                              TextButton.icon(
+                                onPressed: s._saving
+                                    ? null
+                                    : () => s._end(stopAll: true),
+                                icon: const Icon(Icons.close,
+                                    color: Colors.white70),
+                                label: const Text('Tout arrêter',
+                                    style: TextStyle(color: Colors.white70)),
+                              ),
+                          ],
+                        ),
                       if (s._waitingRest)
                         TextButton(
                           onPressed: s._stopChain,

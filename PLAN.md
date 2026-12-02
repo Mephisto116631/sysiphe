@@ -346,6 +346,14 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] Réglages → Rappels : la « séance conseillée » suit le repos **habituel** (défaut), **optimal** (repli sur
       l'habituel s'il n'est pas calculable) ou **choisi** (0 à 14 jours)
 
+## Chrono : pause, couper une série, dépassement au choix (2/12, v2.25.0)
+
+- [x] **Pause / Reprendre** pendant une série en secondes (petit et plein écran ; la pause ne compte pas)
+- [x] Enchaînement : **Couper** termine la série en cours (objectif non atteint), l'enregistre et la suite continue ;
+      **✕ Tout arrêter** enregistre la série en cours et arrête l'enchaînement
+- [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
+      s'arrête tout seul à l'objectif et enregistre ce temps
+
 ## Catégories des exercices (18/11, v2.13.0)
 
 - [x] Réglages → **Catégories des exercices** : ranger chaque exercice avec ses propres catégories (Planche,
