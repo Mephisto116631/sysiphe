@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import '../../services/data_events.dart';
 import '../../services/settings_transfer.dart';
 import '../../services/supabase_service.dart';
+import '../../services/ui_prefs.dart';
+import '../../widgets/chrono.dart' show kChronoOvertimeKey;
 import '../../theme.dart';
 import 'common.dart';
 
@@ -17,6 +19,7 @@ class TrainingPage extends StatefulWidget {
 
 class _TrainingPageState extends State<TrainingPage> {
   final _weightCtrl = TextEditingController();
+  bool _overtime = false; // chrono : continuer après l'objectif (appareil)
   bool _saving = false;
   bool _enableCharges = true; // user_settings.enable_charges
   bool _loading = true;
@@ -34,9 +37,11 @@ class _TrainingPageState extends State<TrainingPage> {
   }
 
   Future<void> _load() async {
+    final over = await UiPrefs.getBool(kChronoOvertimeKey) ?? false;
     final s = await SupabaseService.instance.getSettings(widget.userId);
     if (!mounted) return;
     setState(() {
+      _overtime = over;
       _weightCtrl.text = ((s['weight'] as num?)?.toString() ?? '97');
       _enableCharges = s['enable_charges'] as bool? ?? true;
       _loading = false;
@@ -57,6 +62,11 @@ class _TrainingPageState extends State<TrainingPage> {
       setState(() => _enableCharges = !v);
       showSnack(context, errorText(e), error: true);
     }
+  }
+
+  Future<void> _setOvertime(bool v) async {
+    setState(() => _overtime = v);
+    await UiPrefs.setBool(kChronoOvertimeKey, v);
   }
 
   Future<void> _saveWeight() async {
@@ -138,6 +148,21 @@ class _TrainingPageState extends State<TrainingPage> {
                         ),
                       ],
                     ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  child: SwitchListTile(
+                    key: const ValueKey('chrono-overtime'),
+                    secondary: const Icon(Icons.timer_outlined,
+                        color: AppTheme.primaryBlue),
+                    title: const Text('Chrono : continuer après l\'objectif'),
+                    subtitle: const Text(
+                        'Activé : le chrono continue (« +0:05 ») jusqu\'à ce '
+                        'que tu l\'arrêtes. Désactivé : il s\'arrête tout seul '
+                        'à l\'objectif.'),
+                    value: _overtime,
+                    onChanged: _setOvertime,
                   ),
                 ),
                 const SizedBox(height: 8),

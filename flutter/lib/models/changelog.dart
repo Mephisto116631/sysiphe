@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.25.0', '2 déc. 2026', 'Un chrono plus souple', [
+    '⏸️ Pause pendant une série en secondes : le temps s\'arrête, tu '
+        'reprends quand tu veux.',
+    '✂️ Plusieurs séries : « Couper » termine la série en cours (objectif '
+        'pas atteint) et la suite continue ; ✕ arrête tout.',
+    '🎯 Le chrono s\'arrête tout seul à l\'objectif. Pour continuer au-delà, '
+        'active-le dans Réglages → Entraînement.',
+  ]),
   ChangelogEntry('2.24.0', '28 nov. 2026', 'Ton repos idéal', [
     '⚡ Calendrier → Récupération : le nombre de jours de repos qui précède '
         'tes meilleures séances, et l\'écart pour chaque repos.',
