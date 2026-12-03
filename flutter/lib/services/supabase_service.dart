@@ -3,6 +3,7 @@ import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../models/avatar.dart';
+import '../models/body.dart';
 import '../models/course.dart';
 import '../models/profile.dart';
 import '../models/perf.dart';
@@ -741,6 +742,36 @@ class SupabaseService {
           if (configs[k] != null) k: configs[k],
       },
     });
+  }
+
+  /// Historique du poids (table weight_log, rempli par le serveur à chaque
+  /// changement de user_settings.weight), du plus ancien au plus récent.
+  /// Dernier connu sans réseau ; vide si la table n'existe pas encore.
+  Future<List<WeightPoint>> getWeightLog(String userId) async {
+    final key = 'weight_log_$userId';
+    List<dynamic> rows;
+    try {
+      rows = await _db
+          .from('weight_log')
+          .select('at, weight')
+          .eq('user_id', userId)
+          .order('at')
+          .timeout(_timeout);
+      await UiPrefs.setString(key, jsonEncode(rows));
+    } catch (_) {
+      try {
+        final c = await UiPrefs.getString(key);
+        rows = c == null ? const [] : jsonDecode(c) as List;
+      } catch (_) {
+        rows = const [];
+      }
+    }
+    return [
+      for (final r in rows)
+        if (r is Map && r['at'] != null && r['weight'] is num)
+          WeightPoint(DateTime.parse('${r['at']}').toLocal(),
+              (r['weight'] as num).toDouble()),
+    ];
   }
 
   /// Upsert partiel : seules les colonnes de [data] sont modifiées, les

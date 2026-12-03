@@ -15,6 +15,12 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.27.0', '3 déc. 2026', 'Ton suivi corporel', [
+    '⚖️ Chaque changement de poids est gardé (Réglages, modèle de la planche, '
+        'nouvelle pesée…) : Stats → Corps montre ta courbe.',
+    '📏 Renseigne taille, année de naissance et sexe : IMC, masse grasse '
+        'estimée, calories par jour et poids conseillé.',
+  ]),
   ChangelogEntry('2.26.0', '3 déc. 2026', 'Le repos qui s\'adapte', [
     '✨ Repos « Auto » : après chaque série, le repos se règle selon son '
         'intensité (la série comparée à ton record) : plus elle est dure, plus '

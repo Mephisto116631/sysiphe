@@ -59,6 +59,12 @@ const kHelp = <HelpSection>[
         'beaucoup, et ton temps de récupération. « Repos le plus efficace » : '
         'les jours de repos qui précèdent tes meilleures séances.',
     'Records : ta meilleure série et ta meilleure séance pour chaque exercice.',
+    'Stats → Corps : la courbe de ton poids (chaque changement est gardé), '
+        'ton IMC, ta masse grasse estimée, tes calories par jour et ton poids '
+        'conseillé. « Nouvelle pesée » pour noter ton poids ; touche la ligne '
+        'taille · année · sexe pour modifier ton profil.',
+    'Ce sont des estimations : l\'IMC peut surestimer la corpulence des '
+        'profils très musclés.',
   ]),
   HelpSection(Icons.directions_run, 'La course', [
     'Onglet Course : choisis un objectif (distance ou durée), puis Démarrer. '

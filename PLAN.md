@@ -354,6 +354,15 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Suivi du poids et du corps (3/12, v2.27.0)
+
+- [x] Table `weight_log` remplie par un déclencheur sur `user_settings.weight` : tous les chemins (Réglages, modèle
+      de la planche, import, envoi admin, nouvelle pesée) sont couverts. Lecture seule pour les membres
+- [x] `user_settings` : `height_cm`, `birth_year`, `sex` (H/F), `activity_level` (null = auto)
+- [x] Stats → **Corps** : courbe du poids sur la période, IMC, masse grasse (Deurenberg), calories (Mifflin-St Jeor ×
+      activité : auto d'après les jours de séance des 4 dernières semaines, modifiable), poids conseillé (Lorentz
+      ramené dans la fourchette IMC 18,5–25, fourchette affichée). Simple note pour les profils musclés
+
 ## Repos conseillé « Auto » (3/12, v2.26.0)
 
 - [x] Bandeau de repos : puce **Auto**. Après chaque série : intensité = série ÷ record de l'exercice (planche : effort ;
