@@ -19,7 +19,7 @@ const kHelp = <HelpSection>[
         'tout seul.',
     'Plusieurs séries d\'un coup : écris « 12 10 8 » dans le champ.',
     'Les petites cartes en dessous reprennent ta séance précédente : tape une '
-        'valeur, elle s\'enregistre au bout de 3 secondes.',
+        'valeur, elle s\'enregistre au bout d\'une seconde.',
     'Te tromper n\'est pas grave : touche une série de la liste du jour pour '
         'la corriger, ou la corbeille pour la supprimer.',
   ]),

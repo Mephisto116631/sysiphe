@@ -744,14 +744,14 @@ class _SaisieScreenState extends State<SaisieScreen>
     }
   }
 
-  /// Enregistrement automatique : 3 s après la dernière frappe, ou dès
+  /// Enregistrement automatique : 1 s après la dernière frappe, ou dès
   /// qu'on change d'exercice / de jour.
   Timer? _autoTimer;
 
   void _scheduleAutoSave(String _) {
     _autoTimer?.cancel();
     if (_chargeCtrl.text.trim().isEmpty) return;
-    _autoTimer = Timer(const Duration(seconds: 3), () {
+    _autoTimer = Timer(kAutoSaveDelay, () {
       if (mounted && !_saving) _save();
     });
   }
@@ -1176,7 +1176,7 @@ class _SaisieScreenState extends State<SaisieScreen>
                   helperText:
                       _existingSet(_exerciceCtrl.text.trim(), _serie) != null
                           ? 'S$_serie déjà faite · modifier la corrige'
-                          : 'Enregistré après 3 s',
+                          : 'Enregistré après 1 s',
                   helperStyle: const TextStyle(fontSize: 10),
                 ),
                 onChanged: _scheduleAutoSave,

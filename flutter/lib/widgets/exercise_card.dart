@@ -7,6 +7,9 @@ import '../services/rest_timer.dart';
 import '../theme.dart';
 import 'chrono.dart';
 
+/// Délai avant l'enregistrement automatique d'une valeur tapée.
+const kAutoSaveDelay = Duration(seconds: 1);
+
 /// Type d'exercice : détermine les options affichées dans la carte.
 enum CardKind { plain, planche, assist }
 
@@ -308,14 +311,14 @@ class _ExerciseCardState extends State<ExerciseCard> {
                       errorText: _error,
                       helperText: _existing != null
                           ? 'S$_serie déjà faite · modifier la corrige'
-                          : 'Enregistré après 3 s',
+                          : 'Enregistré après 1 s',
                       helperStyle: const TextStyle(fontSize: 10),
                     ),
                     onChanged: (_) {
                       _auto?.cancel();
                       if (_error != null) setState(() => _error = null);
                       if (_value.text.trim().isEmpty) return;
-                      _auto = Timer(const Duration(seconds: 3), () {
+                      _auto = Timer(kAutoSaveDelay, () {
                         if (mounted) _save();
                       });
                     },
@@ -355,7 +358,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
                   onStop: (sec) {
                     _value.text = '$sec';
                     _auto?.cancel();
-                    _auto = Timer(const Duration(seconds: 3), () {
+                    _auto = Timer(kAutoSaveDelay, () {
                       if (mounted) _save();
                     });
                   }),

@@ -429,6 +429,7 @@ void main() {
       expect(saved, [40, 35]);
       expect(fx.said.last, 'Séries arrêtées');
       expect(find.text('Démarrer'), findsOneWidget);
+      expect(rest.left.value, isNull); // tout arrêter : pas de repos derrière
       rest.dispose();
       await t.pump(const Duration(seconds: 1));
     });
