@@ -6,38 +6,7 @@ String _jours(int n) => n <= 1 ? '$n jour' : '$n jours';
 
 String _fmtMean(double v) => NumberFormat('0.#', 'fr_FR').format(v);
 
-/// 🔥 N dans la barre de la Saisie (orange le dernier jour). Touche : le
-/// détail.
-class StreakChip extends StatelessWidget {
-  final Streak streak;
-  final DateTime now;
-  const StreakChip({super.key, required this.streak, required this.now});
-
-  @override
-  Widget build(BuildContext context) {
-    final urgent = streak.lastChance(now);
-    return Tooltip(
-      message: 'Ton streak',
-      child: TextButton(
-        key: const ValueKey('streak-chip'),
-        style: TextButton.styleFrom(
-          minimumSize: const Size(0, 36),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          foregroundColor: urgent ? Colors.deepOrange : null,
-        ),
-        onPressed: () => showDialog<void>(
-          context: context,
-          builder: (_) => StreakDialog(streak: streak, now: now),
-        ),
-        child: Text('🔥 ${streak.current}',
-            style: TextStyle(
-                fontSize: 16,
-                fontWeight: urgent ? FontWeight.w800 : FontWeight.w600)),
-      ),
-    );
-  }
-}
-
+/// Détail du streak : pop-up du jour (Saisie) et Réglages.
 class StreakDialog extends StatelessWidget {
   final Streak streak;
   final DateTime now;

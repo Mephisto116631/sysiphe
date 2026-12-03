@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:sysiphe/models/streak.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sysiphe/models/perf.dart';
 import 'package:sysiphe/models/profile.dart';
@@ -16,7 +18,9 @@ void phone(WidgetTester t) {
 
 void main() {
   group('écran principal', () {
-    Future<void> pump(WidgetTester t, {bool admin = false}) async {
+    setUpAll(() => initializeDateFormatting('fr_FR'));
+    Future<void> pump(WidgetTester t,
+        {bool admin = false, SettingsSummary? summary}) async {
       phone(t);
       isAdminNotifier.value = admin;
       addTearDown(() => isAdminNotifier.value = false);
@@ -25,7 +29,7 @@ void main() {
         home: SettingsScreen(
           userId: 'u',
           profile: const Profile(id: 'u', name: 'Médhi', hasPin: true),
-          loadSummary: () async => const SettingsSummary(
+          loadSummary: () async => summary ?? const SettingsSummary(
               weight: 82.5,
               enableCharges: false,
               reminderHour: 7,
@@ -54,6 +58,28 @@ void main() {
       expect(find.text('07:00 · après 3 jours sans séance'), findsOneWidget);
       expect(find.text('Google : a@b.fr · PIN · profils'), findsOneWidget);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('streak sous « Changer de profil », sauf si désactivé',
+        (t) async {
+      final st = computeStreak([
+        for (var k = 1; k <= 7; k++) DateTime(2026, 12, k)
+      ], DateTime(2026, 12, 7))!;
+      await pump(t, summary: SettingsSummary(streak: st));
+      expect(find.text('7 séances d\'affilée'), findsOneWidget);
+      expect(find.text('Record : 7 séances'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('settings-streak')));
+      await t.pumpAndSettle();
+      expect(find.text('🔥 7 séances d\'affilée'), findsOneWidget);
+    });
+
+    testWidgets('streak désactivé : pas de ligne', (t) async {
+      final st = computeStreak([
+        for (var k = 1; k <= 7; k++) DateTime(2026, 12, k)
+      ], DateTime(2026, 12, 7))!;
+      await pump(t, summary: SettingsSummary(streak: st, streakOn: false));
+      expect(find.byKey(const ValueKey('settings-streak')), findsNothing);
+      expect(find.text('Désactivé'), findsOneWidget);
     });
 
     testWidgets('entrée Admin pour un admin', (t) async {

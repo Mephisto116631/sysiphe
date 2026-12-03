@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sysiphe/models/streak.dart';
 import 'package:sysiphe/screens/settings/streak_page.dart';
 import 'package:sysiphe/services/reminders.dart';
-import 'package:sysiphe/widgets/streak_chip.dart';
+import 'package:sysiphe/widgets/streak_dialog.dart';
 
 DateTime d(int day) => DateTime(2026, 12, day, 18);
 
@@ -96,21 +96,16 @@ void main() {
     setUpAll(() => initializeDateFormatting('fr_FR'));
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    testWidgets('pastille et détail', (t) async {
+    testWidgets('détail du streak', (t) async {
       final days = [for (var k = 1; k <= 15; k += 2) d(k)];
       final now = DateTime(2026, 12, 16, 10);
       await t.pumpWidget(MaterialApp(
-          home: Scaffold(
-              appBar: AppBar(actions: [
-        StreakChip(streak: computeStreak(days, now)!, now: now)
-      ]))));
-      expect(find.text('🔥 8'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('streak-chip')));
-      await t.pumpAndSettle();
+          home: StreakDialog(streak: computeStreak(days, now)!, now: now)));
       expect(find.text('🔥 8 séances d\'affilée'), findsOneWidget);
       expect(find.textContaining('vendredi 18 déc.'), findsOneWidget);
       expect(find.textContaining('ne dépasses pas 2 jours de repos'),
           findsOneWidget);
+      expect(find.text('Record : 8 séances'), findsOneWidget);
     });
 
     testWidgets('désactivable par profil', (t) async {

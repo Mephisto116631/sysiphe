@@ -43,8 +43,9 @@ class _StreakPageState extends State<StreakPage> {
               key: const ValueKey('streak-on'),
               secondary: const Text('🔥', style: TextStyle(fontSize: 22)),
               title: const Text('Streak'),
-              subtitle: const Text('Tes séances d\'affilée, en haut de la '
-                  'Saisie'),
+              subtitle: const Text('Tes séances d\'affilée : un pop-up '
+                  'après ta première série du jour, et sous « Changer de '
+                  'profil »'),
               value: _on ?? true,
               onChanged: _on == null ? null : _set,
             ),

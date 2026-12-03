@@ -69,12 +69,12 @@ void main() {
         isEmpty);
   });
 
-  testWidgets('enregistrement automatique 3 s après la frappe', (t) async {
+  testWidgets('enregistrement automatique 1 s après la frappe', (t) async {
     final saved = await pump(t);
     await t.enterText(find.byType(TextField).first, '15');
-    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(milliseconds: 700));
     expect(saved, isEmpty);
-    await t.pump(const Duration(seconds: 2));
+    await t.pump(const Duration(milliseconds: 400));
     await t.pumpAndSettle();
     expect(saved.length, 1);
     expect(saved.first.value, 15);

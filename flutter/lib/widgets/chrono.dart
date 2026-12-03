@@ -364,6 +364,12 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   /// Passe le repos : la série suivante démarre.
   void _skipRest() => widget.rest?.stop();
 
+  /// ✕ pendant le repos : on arrête tout, repos compris.
+  void _quitChain() {
+    widget.rest?.stop();
+    _stopChain();
+  }
+
   /// Arrête l'enchaînement (pendant le repos).
   void _stopChain() {
     _chain = false;
@@ -536,6 +542,8 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     if (!mounted) return;
     setState(() => _saving = false);
     if (!ok || last) {
+      // « Tout arrêter » : pas de repos derrière.
+      if (ok && stopAll) widget.rest?.stop();
       if (ok) _say(stopAll ? 'Séries arrêtées' : 'Terminé, bravo');
       _stopChain();
       return;
@@ -759,7 +767,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
               if (_waitingRest)
                 IconButton(
                   tooltip: 'Arrêter l\'enchaînement',
-                  onPressed: _stopChain,
+                  onPressed: _quitChain,
                   icon: const Icon(Icons.close),
                 ),
               if (_running)
@@ -1044,7 +1052,7 @@ class _FullView extends StatelessWidget {
                         ),
                       if (s._waitingRest)
                         TextButton(
-                          onPressed: s._stopChain,
+                          onPressed: s._quitChain,
                           child: const Text('Arrêter l\'enchaînement',
                               style: TextStyle(color: Colors.white70)),
                         ),

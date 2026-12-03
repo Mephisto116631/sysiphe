@@ -19,7 +19,7 @@ const kHelp = <HelpSection>[
         'tout seul.',
     'Plusieurs séries d\'un coup : écris « 12 10 8 » dans le champ.',
     'Les petites cartes en dessous reprennent ta séance précédente : tape une '
-        'valeur, elle s\'enregistre au bout de 3 secondes.',
+        'valeur, elle s\'enregistre au bout d\'une seconde.',
     'Te tromper n\'est pas grave : touche une série de la liste du jour pour '
         'la corriger, ou la corbeille pour la supprimer.',
   ]),
@@ -89,7 +89,8 @@ const kHelp = <HelpSection>[
   HelpSection(Icons.person_outline, 'Profil, photo et réglages', [
     'Touche le rond de ton profil en haut des Réglages pour choisir une '
         'couleur, une image ou ta photo.',
-    'Streak (🔥 en haut de la Saisie) : tes séances d\'affilée. Il continue '
+    'Streak 🔥 (pop-up après ta première série du jour, et Réglages sous '
+        '« Changer de profil ») : tes séances d\'affilée. Il continue '
         'tant que ton repos ne dépasse pas ton repos moyen + 1 jour. '
         'Réglages → Streak pour le désactiver ; le rappel du dernier jour est '
         'dans Réglages → Rappels.',
