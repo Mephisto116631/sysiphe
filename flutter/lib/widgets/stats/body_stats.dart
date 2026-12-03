@@ -35,7 +35,7 @@ class BodyProfile {
 
 String _kg(double v) => '${NumberFormat('0.#', 'fr_FR').format(v)} kg';
 
-/// Stats → Corps : courbe du poids, IMC, % de graisse estimé, calories par
+/// Stats → Suivi du poids : courbe du poids, IMC, % de graisse estimé, calories par
 /// jour, poids conseillé.
 class BodyStatsTab extends StatefulWidget {
   final String userId;

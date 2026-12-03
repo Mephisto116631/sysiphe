@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.29.0', '3 déc. 2026', 'Des stats plus claires', [
+    '📋 Stats → Bilan : tes séances, séries et exercices de la période, et '
+        'ce qui progresse ou recule pour chaque exercice. Touche un exercice '
+        'pour voir sa courbe.',
+    '⚖️ L\'onglet Corps devient « Suivi du poids ».',
+    '🧹 Comparer et Catégories disparaissent. Les variantes de planche se '
+        'comparent toujours dans Exercice → Par variante.',
+  ]),
   ChangelogEntry('2.28.2', '3 déc. 2026', 'Minuteur plus pratique', [
     '⏹️ Minuteur (HIIT, Tabata…) : le bouton Arrêter est en bas, à côté de '
         'Pause et Passer.',

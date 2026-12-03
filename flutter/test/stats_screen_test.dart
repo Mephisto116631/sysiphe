@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sysiphe/models/perf.dart';
 import 'package:sysiphe/screens/stats_screen.dart';
 import 'package:sysiphe/theme.dart';
-import 'package:sysiphe/widgets/stats/category_bars.dart';
 import 'package:sysiphe/widgets/stats/multi_line_chart.dart';
 
 void main() {
@@ -94,51 +93,31 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Comparer : 3 exercices récents, en % du record', (t) async {
-    await pump(t);
-    await t.tap(find.text('Comparer'));
-    await t.pumpAndSettle();
-    final chart = t.widget<MultiLineChart>(find.byType(MultiLineChart));
-    expect(chart.series.length, 3);
-    for (final s in chart.series) {
-      final best = s.points.map((p) => p.value).reduce((a, b) => a > b ? a : b);
-      expect(best, closeTo(100, 1e-9));
-    }
-    expect(find.text('100 % = meilleure séance de la période'), findsOneWidget);
-    // Retirer un exercice : choix mémorisé par profil.
-    await t.tap(find.widgetWithText(FilterChip, 'Pompes'));
-    await t.pumpAndSettle();
-    expect(
-        t.widget<MultiLineChart>(find.byType(MultiLineChart)).series.length, 2);
-    final saved = (await SharedPreferences.getInstance())
-        .getString('stats_compare_u')!
-        .split('\n');
-    expect(saved, isNot(contains('Pompes')));
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('Catégories : barres, catégories regroupées', (t) async {
+  testWidgets('Bilan : progression par exercice, ouvre la courbe', (t) async {
     await pump(t, prefs: {'stats_period': 'd30'});
-    // Version course : 5 onglets, la barre défile.
-    await t.ensureVisible(find.text('Catégories'));
+    expect(find.text('Comparer'), findsNothing);
+    expect(find.text('Catégories'), findsNothing);
+    await t.tap(find.text('Bilan'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Catégories'));
+    expect(find.text('Progression par exercice'), findsOneWidget);
+    expect(find.text('Séances'), findsOneWidget);
+    final row = find.byKey(const ValueKey('bilan-Pompes'));
+    expect(row, findsOneWidget);
+    await t.tap(row);
     await t.pumpAndSettle();
-    expect(find.text('Séries par catégorie, par semaine'), findsOneWidget);
-    final bars = t.widget<CategoryBars>(find.byType(CategoryBars));
-    // « Force isométrique » et « Force Iso » regroupés.
-    expect(bars.categories.toSet(), {'Force Iso', 'Musculation'});
-    expect(find.text('Force Iso · 10'), findsOneWidget);
-    expect(find.text('Musculation · 10'), findsOneWidget);
-    expect(find.text('20 séries sur la période'), findsOneWidget);
+    // Onglet Exercice, sur les pompes.
+    expect(find.text('Meilleure série'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getString('stats_exercice_u'),
+        'Pompes');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Corps : onglet présent', (t) async {
+  testWidgets('Suivi du poids : onglet présent', (t) async {
     await pump(t);
-    final tab = find.text('Corps');
+    final tab = find.text('Suivi du poids');
     await t.ensureVisible(tab);
     await t.pumpAndSettle();
     expect(tab, findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }
