@@ -119,6 +119,9 @@ void main() {
 
   testWidgets('Catégories : barres, catégories regroupées', (t) async {
     await pump(t, prefs: {'stats_period': 'd30'});
+    // Version course : 5 onglets, la barre défile.
+    await t.ensureVisible(find.text('Catégories'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Catégories'));
     await t.pumpAndSettle();
     expect(find.text('Séries par catégorie, par semaine'), findsOneWidget);
@@ -129,5 +132,13 @@ void main() {
     expect(find.text('Musculation · 10'), findsOneWidget);
     expect(find.text('20 séries sur la période'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Corps : onglet présent', (t) async {
+    await pump(t);
+    final tab = find.text('Corps');
+    await t.ensureVisible(tab);
+    await t.pumpAndSettle();
+    expect(tab, findsOneWidget);
   });
 }

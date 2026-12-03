@@ -7,6 +7,7 @@ import '../services/supabase_service.dart';
 import '../services/ui_prefs.dart';
 import '../theme.dart';
 import '../widgets/load_error.dart';
+import '../widgets/stats/body_stats.dart';
 import '../widgets/stats/category_bars.dart';
 import '../widgets/stats/course_stats.dart';
 import '../widgets/stats/multi_line_chart.dart';
@@ -167,7 +168,7 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: kCourse ? 4 : 3,
+      length: kCourse ? 5 : 4,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Stats'),
@@ -177,22 +178,23 @@ class _StatsScreenState extends State<StatsScreen> {
                 onPressed: _load,
                 tooltip: 'Actualiser'),
           ],
-          bottom: const TabBar(tabs: [
-            Tab(text: 'Exercice'),
-            Tab(text: 'Comparer'),
-            Tab(text: 'Catégories'),
-            if (kCourse) Tab(text: 'Course'),
-          ]),
+          bottom: const TabBar(
+            isScrollable: kCourse,
+            tabAlignment: kCourse ? TabAlignment.start : null,
+            tabs: [
+              Tab(text: 'Exercice'),
+              Tab(text: 'Comparer'),
+              Tab(text: 'Catégories'),
+              if (kCourse) Tab(text: 'Course'),
+              Tab(text: 'Corps'),
+            ],
+          ),
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
             : _error != null
                 ? LoadError(error: _error!, onRetry: _load)
-                : _exercices.isEmpty && !kCourse
-                    ? Center(
-                        child: Text('Aucune donnée',
-                            style: Theme.of(context).textTheme.bodyMedium))
-                    : Column(
+                : Column(
                         children: [
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -207,6 +209,10 @@ class _StatsScreenState extends State<StatsScreen> {
                                 CourseStatsTab(
                                     userId: widget.userId,
                                     days: _period.days),
+                              BodyStatsTab(
+                                  userId: widget.userId,
+                                  days: _period.days,
+                                  sessionDays: [for (final p in _all) p.date]),
                             ]),
                           ),
                         ],

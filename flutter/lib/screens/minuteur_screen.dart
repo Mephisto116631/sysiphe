@@ -68,7 +68,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
   Future<void> _loadConfig() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final v = (p.getString(_prefKey) ?? '').split(',').map(int.tryParse).toList();
+      final v =
+          (p.getString(_prefKey) ?? '').split(',').map(int.tryParse).toList();
       if (v.length == 4 && !v.contains(null) && mounted) {
         setState(() => _cfg = IntervalConfig(
             prep: v[0]!, work: v[1]!, rest: v[2]!, cycles: v[3]!));
@@ -185,7 +186,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     if (name == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final first = await (widget.firstSerie ?? (ex) => _firstSerie(uid, ex))(name);
+      final first =
+          await (widget.firstSerie ?? (ex) => _firstSerie(uid, ex))(name);
       final today = DateTime.now();
       final perfs = [
         for (var i = 0; i < log.rounds.length; i++)
@@ -198,8 +200,9 @@ class _MinuteurScreenState extends State<MinuteurScreen>
             unite: 'Sec',
             categorie: 'Cardio',
             reposS: log.rounds[i].restBeforeS,
-            reposPrevuS:
-                log.rounds[i].restBeforeS == null ? null : log.rounds[i].restPlannedS,
+            reposPrevuS: log.rounds[i].restBeforeS == null
+                ? null
+                : log.rounds[i].restPlannedS,
           ),
       ];
       final sent =
@@ -221,8 +224,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
   /// Numéro de la première série : après celles déjà faites aujourd'hui.
   static Future<int> _firstSerie(String uid, String ex) async {
     try {
-      final today = await SupabaseService.instance
-          .getPerfsForDate(uid, DateTime.now());
+      final today =
+          await SupabaseService.instance.getPerfsForDate(uid, DateTime.now());
       final done = [
         for (final p in today)
           if (p.exercice.trim().toLowerCase() == ex.trim().toLowerCase())
@@ -369,40 +372,48 @@ class _MinuteurScreenState extends State<MinuteurScreen>
             label: 'Préparation',
             value: _cfg.prep == 0 ? 'Aucune' : formatSeconds(_cfg.prep),
             onMinus: _cfg.prep > 0
-                ? () => setState(() => _cfg = _cfg.copyWith(prep: _cfg.prep - 5))
+                ? () =>
+                    setState(() => _cfg = _cfg.copyWith(prep: _cfg.prep - 5))
                 : null,
             onPlus: _cfg.prep < 120
-                ? () => setState(() => _cfg = _cfg.copyWith(prep: _cfg.prep + 5))
+                ? () =>
+                    setState(() => _cfg = _cfg.copyWith(prep: _cfg.prep + 5))
                 : null,
           ),
           _StepperRow(
             label: 'Exercice',
             value: formatSeconds(_cfg.work),
             onMinus: _cfg.work > 5
-                ? () => setState(() => _cfg = _cfg.copyWith(work: _cfg.work - 5))
+                ? () =>
+                    setState(() => _cfg = _cfg.copyWith(work: _cfg.work - 5))
                 : null,
             onPlus: _cfg.work < 900
-                ? () => setState(() => _cfg = _cfg.copyWith(work: _cfg.work + 5))
+                ? () =>
+                    setState(() => _cfg = _cfg.copyWith(work: _cfg.work + 5))
                 : null,
           ),
           _StepperRow(
             label: 'Repos',
             value: _cfg.rest == 0 ? 'Aucun' : formatSeconds(_cfg.rest),
             onMinus: _cfg.rest > 0
-                ? () => setState(() => _cfg = _cfg.copyWith(rest: _cfg.rest - 5))
+                ? () =>
+                    setState(() => _cfg = _cfg.copyWith(rest: _cfg.rest - 5))
                 : null,
             onPlus: _cfg.rest < 900
-                ? () => setState(() => _cfg = _cfg.copyWith(rest: _cfg.rest + 5))
+                ? () =>
+                    setState(() => _cfg = _cfg.copyWith(rest: _cfg.rest + 5))
                 : null,
           ),
           _StepperRow(
             label: 'Cycles',
             value: '${_cfg.cycles}',
             onMinus: _cfg.cycles > 1
-                ? () => setState(() => _cfg = _cfg.copyWith(cycles: _cfg.cycles - 1))
+                ? () => setState(
+                    () => _cfg = _cfg.copyWith(cycles: _cfg.cycles - 1))
                 : null,
             onPlus: _cfg.cycles < 99
-                ? () => setState(() => _cfg = _cfg.copyWith(cycles: _cfg.cycles + 1))
+                ? () => setState(
+                    () => _cfg = _cfg.copyWith(cycles: _cfg.cycles + 1))
                 : null,
           ),
           const SizedBox(height: 16),
@@ -438,9 +449,18 @@ class _MinuteurScreenState extends State<MinuteurScreen>
   }
 
   static const _presets = <(String, IntervalConfig)>[
-    ('Tabata 20/10 ×8', IntervalConfig(prep: 10, work: 20, rest: 10, cycles: 8)),
-    ('HIIT 40/20 ×10', IntervalConfig(prep: 10, work: 40, rest: 20, cycles: 10)),
-    ('Gainage 45/30 ×4', IntervalConfig(prep: 5, work: 45, rest: 30, cycles: 4)),
+    (
+      'Tabata 20/10 ×8',
+      IntervalConfig(prep: 10, work: 20, rest: 10, cycles: 8)
+    ),
+    (
+      'HIIT 40/20 ×10',
+      IntervalConfig(prep: 10, work: 40, rest: 20, cycles: 10)
+    ),
+    (
+      'Gainage 45/30 ×4',
+      IntervalConfig(prep: 5, work: 45, rest: 30, cycles: 4)
+    ),
   ];
 
   // ----- en cours / terminé
@@ -449,9 +469,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     final plan = _plan!;
     final pos = _done ? null : plan.at(_elapsed);
     final phase = pos?.phase;
-    final bg = _done || phase == null
-        ? Colors.grey.shade800
-        : _colorOf(phase.kind);
+    final bg =
+        _done || phase == null ? Colors.grey.shade800 : _colorOf(phase.kind);
     final label = _done || phase == null
         ? 'TERMINÉ'
         : switch (phase.kind) {
@@ -494,17 +513,22 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                       fontWeight: FontWeight.w800,
                       letterSpacing: 2)),
               const SizedBox(height: 8),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  _done || pos == null
-                      ? '🎉'
-                      : '${(pos.left.inMilliseconds / 1000).ceil()}',
-                  style: const TextStyle(
-                      color: white,
-                      fontSize: 168,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: [FontFeature.tabularFigures()]),
+              // Petit écran : le chiffre rétrécit plutôt que de cacher les
+              // boutons.
+              Expanded(
+                flex: 4,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    _done || pos == null
+                        ? '🎉'
+                        : '${(pos.left.inMilliseconds / 1000).ceil()}',
+                    style: const TextStyle(
+                        color: white,
+                        fontSize: 168,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
                 ),
               ),
               if (_paused)
@@ -515,7 +539,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                         fontWeight: FontWeight.w700)),
               const Spacer(),
               if (next != null)
-                Text('Ensuite : ${next.title(plan.config.cycles)} · ${next.body}',
+                Text(
+                    'Ensuite : ${next.title(plan.config.cycles)} · ${next.body}',
                     style: const TextStyle(color: white, fontSize: 16)),
               const SizedBox(height: 8),
               Text('Temps restant ${clock(totalLeft)}',
@@ -540,9 +565,11 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                   height: 56,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                        backgroundColor: white, foregroundColor: Colors.black87),
+                        backgroundColor: white,
+                        foregroundColor: Colors.black87),
                     onPressed: _stop,
-                    child: const Text('Terminer', style: TextStyle(fontSize: 18)),
+                    child:
+                        const Text('Terminer', style: TextStyle(fontSize: 18)),
                   ),
                 )
               else
@@ -566,7 +593,10 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                     SizedBox(
                       height: 56,
                       child: OutlinedButton.icon(
+                        // Le thème donne aux boutons toute la largeur : dans
+                        // une ligne, la largeur doit rester celle du contenu.
                         style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 56),
                             foregroundColor: white,
                             side: const BorderSide(color: Colors.white70)),
                         onPressed: _paused ? null : _skip,
@@ -627,7 +657,6 @@ class _StepperRow extends StatelessWidget {
   }
 }
 
-
 /// « Enregistrer la séance ? » : résumé des cycles, nom de l'exercice.
 /// Renvoie le nom choisi, ou null (ignorer).
 class IntervalSaveDialog extends StatefulWidget {
@@ -663,7 +692,8 @@ class _IntervalSaveDialogState extends State<IntervalSaveDialog> {
               '${formatSeconds(log.totalWorkS)} d\'effort'
               '${log.config.rest > 0 && n > 1 ? ' · repos ${formatSeconds(log.config.rest)}' : ''}'),
           const SizedBox(height: 4),
-          Text('Une série par cycle, en catégorie Cardio, avec le repos '
+          Text(
+              'Une série par cycle, en catégorie Cardio, avec le repos '
               'choisi et le repos réellement pris.',
               style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
