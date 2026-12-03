@@ -94,6 +94,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     super.initState();
     dataVersion.addListener(_onDataChanged);
     WidgetsBinding.instance.addObserver(this);
+    _scroll.addListener(_onScroll);
     _init();
   }
 
@@ -121,6 +122,29 @@ class _SaisieScreenState extends State<SaisieScreen>
 
   // ── Repos entre les séries ────────────────────────────────────────────────
   final _rest = RestTimer();
+  // Défilement : le repos passe dans la barre du haut quand le bandeau
+  // bleu sort de l'écran.
+  final _scroll = ScrollController();
+  final _restKey = GlobalKey();
+  bool _restOffscreen = false;
+
+  void _onScroll() {
+    final box = _restKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return;
+    final top = MediaQuery.of(context).padding.top + kToolbarHeight;
+    final bottom = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final off = bottom < top + 4;
+    if (off != _restOffscreen) setState(() => _restOffscreen = off);
+  }
+
+  /// Remonte jusqu'au bandeau de repos.
+  void _scrollToRest() {
+    final c = _restKey.currentContext;
+    if (c != null) {
+      Scrollable.ensureVisible(c,
+          duration: const Duration(milliseconds: 300), alignment: 0.1);
+    }
+  }
 
   /// Lance le repos après une série enregistrée (aujourd'hui seulement).
   void _startRest() {
@@ -925,6 +949,7 @@ class _SaisieScreenState extends State<SaisieScreen>
 
   @override
   void dispose() {
+    _scroll.dispose();
     _autoTimer?.cancel();
     _rest.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -1219,6 +1244,15 @@ class _SaisieScreenState extends State<SaisieScreen>
       appBar: AppBar(
         title: const Text('Saisie'),
         actions: [
+          // Repos en cours, quand son bandeau est sorti de l'écran.
+          if (_restOffscreen)
+            Center(
+              child: RestAppBarChip(
+                left: _rest.left,
+                onSkip: _rest.stop,
+                onTap: _scrollToRest,
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.timer_outlined),
             onPressed: () => Navigator.of(context).push(
@@ -1240,6 +1274,7 @@ class _SaisieScreenState extends State<SaisieScreen>
         ],
       ),
       body: SingleChildScrollView(
+        controller: _scroll,
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1271,6 +1306,7 @@ class _SaisieScreenState extends State<SaisieScreen>
 
             // ── Repos entre les séries ────────────────────────────────────
             ListenableBuilder(
+              key: _restKey,
               listenable: _rest,
               builder: (_, __) => RestBar(
                 seconds: _rest.seconds,

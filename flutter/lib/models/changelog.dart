@@ -15,6 +15,10 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.25.1', '3 déc. 2026', 'Le repos toujours visible', [
+    '⏳ Si tu fais défiler la Saisie, le temps de repos reste affiché dans la '
+        'barre du haut. Touche-le pour revenir au bandeau, ⏭ pour le passer.',
+  ]),
   ChangelogEntry('2.25.0', '2 déc. 2026', 'Un chrono plus souple', [
     '⏸️ Pause pendant une série en secondes : le temps s\'arrête, tu '
         'reprends quand tu veux.',

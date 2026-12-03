@@ -106,3 +106,63 @@ class RestBar extends StatelessWidget {
     );
   }
 }
+
+
+/// Repos en cours, en petit dans la barre du haut : visible quand le
+/// bandeau bleu est sorti de l'écran (défilement). Toucher le temps remonte
+/// au bandeau ; ⏭ passe le repos.
+class RestAppBarChip extends StatelessWidget {
+  final ValueListenable<Duration?> left;
+  final VoidCallback onSkip;
+  final VoidCallback onTap;
+
+  const RestAppBarChip(
+      {super.key,
+      required this.left,
+      required this.onSkip,
+      required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Duration?>(
+      valueListenable: left,
+      builder: (context, d, _) {
+        if (d == null) return const SizedBox.shrink();
+        return Material(
+          key: const ValueKey('rest-appbar'),
+          color: Colors.blue.shade700,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.hourglass_bottom,
+                      color: Colors.white, size: 16),
+                  const SizedBox(width: 4),
+                  Text(clock(d),
+                      key: const ValueKey('rest-appbar-time'),
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: [FontFeature.tabularFigures()])),
+                  IconButton(
+                    tooltip: 'Passer le repos',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onSkip,
+                    icon: const Icon(Icons.skip_next,
+                        color: Colors.white, size: 20),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

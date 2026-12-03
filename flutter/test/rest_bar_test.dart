@@ -66,4 +66,33 @@ void main() {
     expect(RestBar.label(90), '90 s');
     expect(RestBar.label(180), '3 min');
   });
+
+  testWidgets('barre du haut : repos en cours, passer, remonter', (t) async {
+    final left = ValueNotifier<Duration?>(null);
+    var skipped = 0, tapped = 0;
+    await t.pumpWidget(MaterialApp(
+      home: Scaffold(
+        appBar: AppBar(actions: [
+          Center(
+            child: RestAppBarChip(
+                left: left,
+                onSkip: () => skipped++,
+                onTap: () => tapped++),
+          ),
+        ]),
+      ),
+    ));
+    // Pas de repos : rien dans la barre.
+    expect(find.byKey(const ValueKey('rest-appbar')), findsNothing);
+    left.value = const Duration(seconds: 84);
+    await t.pump();
+    expect(find.text('1:24'), findsOneWidget);
+    await t.tap(find.byTooltip('Passer le repos'));
+    expect(skipped, 1);
+    await t.tap(find.text('1:24'));
+    expect(tapped, 1);
+    left.value = null;
+    await t.pump();
+    expect(find.byKey(const ValueKey('rest-appbar')), findsNothing);
+  });
 }
