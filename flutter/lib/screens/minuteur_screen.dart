@@ -490,15 +490,6 @@ class _MinuteurScreenState extends State<MinuteurScreen>
         title: Text(_done
             ? 'Minuteur'
             : 'Cycle ${phase!.cycle == 0 ? 0 : phase.cycle}/${plan.config.cycles}'),
-        actions: [
-          if (!_done)
-            IconButton(
-                tooltip: 'Arrêter',
-                icon: const Icon(Icons.stop_circle_outlined),
-                onPressed: () async {
-                  if (await _confirmStop()) _stop();
-                }),
-        ],
       ),
       body: SafeArea(
         child: Padding(
@@ -602,6 +593,24 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                         onPressed: _paused ? null : _skip,
                         icon: const Icon(Icons.skip_next),
                         label: const Text('Passer'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // Arrêter : avec les autres boutons, en bas.
+                    SizedBox(
+                      height: 56,
+                      width: 56,
+                      child: OutlinedButton(
+                        key: const ValueKey('minuteur-stop'),
+                        style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(56, 56),
+                            padding: EdgeInsets.zero,
+                            foregroundColor: white,
+                            side: const BorderSide(color: Colors.white70)),
+                        onPressed: () async {
+                          if (await _confirmStop()) _stop();
+                        },
+                        child: const Icon(Icons.stop, semanticLabel: 'Arrêter'),
                       ),
                     ),
                   ],

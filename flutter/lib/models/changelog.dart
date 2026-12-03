@@ -15,6 +15,10 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.28.2', '3 déc. 2026', 'Minuteur plus pratique', [
+    '⏹️ Minuteur (HIIT, Tabata…) : le bouton Arrêter est en bas, à côté de '
+        'Pause et Passer.',
+  ]),
   ChangelogEntry('2.28.1', '3 déc. 2026', 'Le streak à sa place, et plus rapide', [
     '🔥 Le streak s\'affiche en pop-up après ta première série du jour, et '
         'dans Réglages sous « Changer de profil ». La barre de la Saisie est '

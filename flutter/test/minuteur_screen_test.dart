@@ -76,7 +76,7 @@ void main() {
 
     await t.tap(find.text('Reprendre'));
     await t.pump(const Duration(milliseconds: 200));
-    await t.tap(find.byIcon(Icons.stop_circle_outlined));
+    await t.tap(find.byKey(const ValueKey('minuteur-stop')));
     await t.pumpAndSettle();
     await t.tap(find.text('Arrêter'));
     await t.pumpAndSettle();
