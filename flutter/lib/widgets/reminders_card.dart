@@ -24,6 +24,8 @@ class _RemindersCardState extends State<RemindersCard> {
   int _days = 2;
   RestTarget _target = RestTarget.habituel;
   int _chosen = 1;
+  bool _streakOn = false; // streak affiché pour ce profil
+  bool _streakReminder = true;
   bool _loading = true;
 
   @override
@@ -37,6 +39,8 @@ class _RemindersCardState extends State<RemindersCard> {
     final hour = await Reminders.hour();
     final target = await Reminders.target();
     final chosen = await Reminders.chosenDays();
+    final streakOn = await StreakPrefs.enabled(widget.userId);
+    final streakReminder = await StreakPrefs.reminder(widget.userId);
     var days = 2;
     try {
       final s = await SupabaseService.instance.getSettings(widget.userId);
@@ -49,6 +53,8 @@ class _RemindersCardState extends State<RemindersCard> {
       _days = days.clamp(1, 30);
       _target = target;
       _chosen = chosen;
+      _streakOn = streakOn;
+      _streakReminder = streakReminder;
       _loading = false;
     });
   }
@@ -81,6 +87,12 @@ class _RemindersCardState extends State<RemindersCard> {
   Future<void> _setChosen(int v) async {
     setState(() => _chosen = v);
     await UiPrefs.setInt(Reminders.chosenDaysKey, v);
+    notifyDataChanged();
+  }
+
+  Future<void> _setStreakReminder(bool v) async {
+    setState(() => _streakReminder = v);
+    await UiPrefs.setBool(StreakPrefs.reminderKey(widget.userId), v);
     notifyDataChanged();
   }
 
@@ -190,6 +202,18 @@ class _RemindersCardState extends State<RemindersCard> {
                     ),
                   ],
                 ),
+              ),
+            // Juste sous la séance conseillée : le dernier jour du streak.
+            if (_streakOn)
+              SwitchListTile(
+                key: const ValueKey('streak-reminder'),
+                secondary: const Icon(Icons.local_fire_department_outlined,
+                    color: Colors.deepOrange),
+                title: const Text('Dernier jour pour ton streak'),
+                subtitle: Text('Rappel le jour où ton streak retomberait',
+                    style: sub),
+                value: _streakReminder,
+                onChanged: _loading ? null : _setStreakReminder,
               ),
             ListTile(
               leading: const Icon(Icons.hourglass_bottom,

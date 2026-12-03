@@ -15,6 +15,13 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.28.0', '3 déc. 2026', 'Ton streak, à ton rythme', [
+    '🔥 En haut de la Saisie : tes séances d\'affilée. Le streak suit ton '
+        'rythme : il continue tant que ton repos ne dépasse pas ta moyenne + '
+        '1 jour. Touche-le pour le détail et ton record.',
+    '🔔 Un rappel le dernier jour pour le garder (Réglages → Rappels).',
+    '🙅 Pas pour toi ? Réglages → Streak pour le désactiver.',
+  ]),
   ChangelogEntry('2.27.0', '3 déc. 2026', 'Ton suivi corporel', [
     '⚖️ Chaque changement de poids est gardé (Réglages, modèle de la planche, '
         'nouvelle pesée…) : Stats → Corps montre ta courbe.',

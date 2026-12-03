@@ -354,6 +354,14 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Streak personnalisé (3/12, v2.28.0)
+
+- [x] `computeStreak` : repos moyen (8 dernières semaines, sinon 10 derniers repos ; coupures > 30 j exclues),
+      repos permis = moyenne arrondie au-dessus + 1 jour ; streak = séances d'affilée, record, dernier jour
+- [x] Saisie : 🔥 N dans la barre (orange le dernier jour), détail au toucher. À partir de 4 jours de séance
+- [x] Réglages → Streak : activé par défaut, désactivable **par profil** (UiPrefs `streak_on_<profil>`)
+- [x] Réglages → Rappels : « Dernier jour pour ton streak » sous la séance conseillée (remplace celle-ci le même jour)
+
 ## Suivi du poids et du corps (3/12, v2.27.0)
 
 - [x] Table `weight_log` remplie par un déclencheur sur `user_settings.weight` : tous les chemins (Réglages, modèle

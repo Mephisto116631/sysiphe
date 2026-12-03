@@ -23,6 +23,7 @@ import 'settings/common.dart';
 import 'settings/exercises_page.dart';
 import 'settings/help_page.dart';
 import 'settings/reminders_page.dart';
+import 'settings/streak_page.dart';
 import 'settings/training_page.dart';
 
 /// État résumé affiché sous chaque entrée de l'écran principal.
@@ -33,8 +34,10 @@ class SettingsSummary {
   final int reminderHour;
   final int inactivityDays;
   final String? googleEmail;
+  final bool streakOn;
 
   const SettingsSummary({
+    this.streakOn = true,
     this.weight = 97,
     this.enableCharges = true,
     this.remindersOn = true,
@@ -56,6 +59,7 @@ class SettingsSummary {
       reminderHour: await Reminders.hour(),
       inactivityDays: (s['inactivity_days'] as num?)?.toInt() ?? 2,
       googleEmail: email,
+      streakOn: await StreakPrefs.enabled(userId),
     );
   }
 }
@@ -239,6 +243,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               '${s.inactivityDays > 1 ? 's' : ''} sans séance'
                           : 'Désactivés',
                   onTap: () => _open(RemindersPage(userId: widget.userId)),
+                ),
+                NavTile(
+                  icon: Icons.local_fire_department_outlined,
+                  title: 'Streak',
+                  subtitle: s == null || s.streakOn
+                      ? 'Tes séances d\'affilée, à ton rythme'
+                      : 'Désactivé',
+                  onTap: () => _open(StreakPage(userId: widget.userId)),
                 ),
                 NavTile(
                   icon: Icons.lock_outline,
