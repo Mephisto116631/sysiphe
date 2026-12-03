@@ -89,6 +89,10 @@ const kHelp = <HelpSection>[
   HelpSection(Icons.person_outline, 'Profil, photo et réglages', [
     'Touche le rond de ton profil en haut des Réglages pour choisir une '
         'couleur, une image ou ta photo.',
+    'Streak (🔥 en haut de la Saisie) : tes séances d\'affilée. Il continue '
+        'tant que ton repos ne dépasse pas ton repos moyen + 1 jour. '
+        'Réglages → Streak pour le désactiver ; le rappel du dernier jour est '
+        'dans Réglages → Rappels.',
     'Rappels : une notification quand une séance est conseillée (après ton '
         'repos habituel, optimal ou choisi), ou après quelques jours sans '
         'séance.',

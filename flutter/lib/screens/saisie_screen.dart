@@ -7,6 +7,7 @@ import '../models/perf.dart';
 import '../models/rest_advice.dart';
 import '../models/session.dart';
 import '../models/stats.dart';
+import '../models/streak.dart';
 import '../services/data_events.dart';
 import '../services/supabase_service.dart';
 import '../services/reminders.dart';
@@ -17,6 +18,7 @@ import '../theme.dart';
 import '../widgets/chrono.dart';
 import '../widgets/exercise_card.dart';
 import '../widgets/rest_bar.dart';
+import '../widgets/streak_chip.dart';
 import '../widgets/saisie/form_bits.dart';
 import '../widgets/saisie/kpi.dart';
 import '../widgets/saisie/date_nav_row.dart';
@@ -123,6 +125,17 @@ class _SaisieScreenState extends State<SaisieScreen>
       return;
     }
     _applyTemplate(nextPending(_previous, _doneToday) ?? _previous.first);
+  }
+
+  // ── Streak (désactivable par profil) ──────────────────────────────────────
+  bool _streakOn = false;
+
+  Widget? _streakChip() {
+    if (!_streakOn) return null;
+    final now = DateTime.now();
+    final st = computeStreak(_history.map((p) => p.date), now);
+    if (st == null || st.current == 0) return null;
+    return Center(child: StreakChip(streak: st, now: now));
   }
 
   // ── Repos entre les séries ────────────────────────────────────────────────
@@ -592,8 +605,10 @@ class _SaisieScreenState extends State<SaisieScreen>
   Future<void> _loadWeight() async {
     final settings = await SupabaseService.instance.getSettings(widget.userId);
     applyProfilePrefs(settings); // planche activée, couleurs d'intensité
+    final streakOn = await StreakPrefs.enabled(widget.userId);
     if (mounted) {
       setState(() {
+        _streakOn = streakOn;
         _cfg = EffortSettings.fromSettings(settings);
         _nbDaysAvg = (settings['nb_days_avg'] as num?)?.toInt() ?? 5;
         _inactivityDays = (settings['inactivity_days'] as num?)?.toInt() ?? 2;
@@ -609,7 +624,9 @@ class _SaisieScreenState extends State<SaisieScreen>
   /// à chaque changement de l'historique ou des réglages.
   void _rescheduleReminders() =>
       Reminders.reschedule(_history.map((p) => p.date),
-          inactivityDays: _inactivityDays, perfs: _history);
+          inactivityDays: _inactivityDays,
+          perfs: _history,
+          userId: widget.userId);
 
   /// Synchronise le nom d'exercice et adapte le formulaire :
   /// « Planche » → options planche ouvertes et unité en secondes.
@@ -1268,6 +1285,7 @@ class _SaisieScreenState extends State<SaisieScreen>
                 onTap: _scrollToRest,
               ),
             ),
+          ...[if (!_restOffscreen) _streakChip()].whereType<Widget>(),
           IconButton(
             icon: const Icon(Icons.timer_outlined),
             onPressed: () => Navigator.of(context).push(

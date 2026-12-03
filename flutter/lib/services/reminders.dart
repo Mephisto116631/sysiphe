@@ -2,6 +2,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import '../models/perf.dart';
 import '../models/stats.dart';
+import '../models/streak.dart';
 import 'timer_alerts.dart';
 import 'ui_prefs.dart';
 
@@ -20,6 +21,7 @@ class PlannedReminder {
 /// Ids des rappels (hors de la plage du minuteur, 1000–1999).
 const kReminderInactivityId = 2001;
 const kReminderNextId = 2002;
+const kReminderStreakId = 2003;
 
 /// Repos visé avant la « séance conseillée » : l'habituel (le plus
 /// fréquent), l'optimal (celui qui précède tes meilleures séances, voir
@@ -71,6 +73,7 @@ List<PlannedReminder> planReminders({
   required int hour,
   required DateTime now,
   RestChoice? restChoice,
+  Streak? streak,
 }) {
   final days = {for (final d in sessionDates) _day(d)}.toList()..sort();
   if (days.isEmpty) return const [];
@@ -117,7 +120,34 @@ List<PlannedReminder> planReminders({
           ));
     }
   }
+
+  // Streak : le dernier jour pour le garder (à partir de 2 séances).
+  if (streak != null && streak.current >= 2) {
+    final when = at(streak.deadline);
+    if (when.isAfter(now)) {
+      // Même jour que la séance conseillée : un seul rappel, celui-ci.
+      out.removeWhere(
+          (r) => r.id == kReminderNextId && _day(r.at) == _day(when));
+      out.add(PlannedReminder(
+        kReminderStreakId,
+        when,
+        '🔥 Dernier jour pour ton streak',
+        'Une séance aujourd\'hui garde ta série de ${streak.current} séances.',
+      ));
+    }
+  }
   return out;
+}
+
+/// Streak : affiché et rappel du dernier jour, par profil (défaut : oui).
+class StreakPrefs {
+  static String onKey(String userId) => 'streak_on_$userId';
+  static String reminderKey(String userId) => 'streak_reminder_$userId';
+
+  static Future<bool> enabled(String userId) async =>
+      await UiPrefs.getBool(onKey(userId)) ?? true;
+  static Future<bool> reminder(String userId) async =>
+      await UiPrefs.getBool(reminderKey(userId)) ?? true;
 }
 
 /// Rappels de séance en notifications locales, reprogrammés à chaque
@@ -158,18 +188,26 @@ class Reminders {
   /// Recalcule et reprogramme les deux rappels. Jamais bloquant.
   /// [perfs] : l'historique, pour le repos optimal.
   static Future<void> reschedule(Iterable<DateTime> sessionDates,
-      {required int inactivityDays, Iterable<Perf> perfs = const []}) async {
+      {required int inactivityDays,
+      Iterable<Perf> perfs = const [],
+      String? userId}) async {
     try {
       final plugin = await TimerAlerts.plugin();
       await plugin.cancel(kReminderInactivityId);
       await plugin.cancel(kReminderNextId);
+      await plugin.cancel(kReminderStreakId);
       if (!await enabled()) return;
+      final now = DateTime.now();
+      final streakOn = userId != null &&
+          await StreakPrefs.enabled(userId) &&
+          await StreakPrefs.reminder(userId);
       final t = await target();
       final plan = planReminders(
         sessionDates: sessionDates,
         inactivityDays: inactivityDays,
         hour: await hour(),
-        now: DateTime.now(),
+        now: now,
+        streak: streakOn ? computeStreak(sessionDates, now) : null,
         restChoice: chooseRest(t,
             rest: computeRest(sessionDates),
             optimal: t == RestTarget.optimal ? optimalRest(perfs) : null,
