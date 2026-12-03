@@ -15,6 +15,11 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.28.1', '3 déc. 2026', 'Le streak à sa place', [
+    '🔥 Le streak s\'affiche en pop-up après ta première série du jour, et '
+        'dans Réglages sous « Changer de profil ». La barre de la Saisie est '
+        'de nouveau dégagée.',
+  ]),
   ChangelogEntry('2.28.0', '3 déc. 2026', 'Ton streak, à ton rythme', [
     '🔥 En haut de la Saisie : tes séances d\'affilée. Le streak suit ton '
         'rythme : il continue tant que ton repos ne dépasse pas ta moyenne + '

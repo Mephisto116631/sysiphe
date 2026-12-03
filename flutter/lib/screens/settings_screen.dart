@@ -3,6 +3,7 @@ import '../app_flavor.dart';
 import '../app_version.dart';
 import '../models/avatar.dart';
 import '../models/profile.dart';
+import '../models/streak.dart';
 import '../services/google_account.dart';
 import '../services/profile_prefs.dart';
 import '../services/reminders.dart';
@@ -13,6 +14,7 @@ import '../theme.dart';
 import '../widgets/avatar_editor.dart';
 import '../widgets/avatar_view.dart';
 import '../widgets/news_dialog.dart';
+import '../widgets/streak_dialog.dart';
 import '../widgets/update_flow.dart';
 import 'model_screen.dart';
 import 'profile_screen.dart' show ProfileScreen;
@@ -35,8 +37,10 @@ class SettingsSummary {
   final int inactivityDays;
   final String? googleEmail;
   final bool streakOn;
+  final Streak? streak; // null : pas encore assez de séances
 
   const SettingsSummary({
+    this.streak,
     this.streakOn = true,
     this.weight = 97,
     this.enableCharges = true,
@@ -60,7 +64,17 @@ class SettingsSummary {
       inactivityDays: (s['inactivity_days'] as num?)?.toInt() ?? 2,
       googleEmail: email,
       streakOn: await StreakPrefs.enabled(userId),
+      streak: await _streak(userId),
     );
+  }
+
+  static Future<Streak?> _streak(String userId) async {
+    try {
+      final perfs = await SupabaseService.instance.getAllPerfs(userId);
+      return computeStreak(perfs.map((p) => p.date), DateTime.now());
+    } catch (_) {
+      return null;
+    }
   }
 }
 
@@ -193,6 +207,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: TextStyle(color: Colors.redAccent)),
                   onTap: _logout,
                 ),
+                if (s != null && s.streakOn && s.streak != null) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    key: const ValueKey('settings-streak'),
+                    leading: const Text('🔥', style: TextStyle(fontSize: 22)),
+                    title: Text(s.streak!.current == 0
+                        ? 'Streak à relancer'
+                        : '${s.streak!.current} séance'
+                            '${s.streak!.current > 1 ? 's' : ''} d\'affilée'),
+                    subtitle: Text('Record : ${s.streak!.best} séances'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showDialog<void>(
+                      context: context,
+                      builder: (_) => StreakDialog(
+                          streak: s.streak!, now: DateTime.now()),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

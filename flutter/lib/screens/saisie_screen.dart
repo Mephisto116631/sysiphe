@@ -14,11 +14,12 @@ import '../services/reminders.dart';
 import '../services/profile_prefs.dart';
 import '../services/rest_timer.dart';
 import '../services/sync_service.dart';
+import '../services/ui_prefs.dart';
 import '../theme.dart';
 import '../widgets/chrono.dart';
 import '../widgets/exercise_card.dart';
 import '../widgets/rest_bar.dart';
-import '../widgets/streak_chip.dart';
+import '../widgets/streak_dialog.dart';
 import '../widgets/saisie/form_bits.dart';
 import '../widgets/saisie/kpi.dart';
 import '../widgets/saisie/date_nav_row.dart';
@@ -128,14 +129,21 @@ class _SaisieScreenState extends State<SaisieScreen>
   }
 
   // ── Streak (désactivable par profil) ──────────────────────────────────────
-  bool _streakOn = false;
-
-  Widget? _streakChip() {
-    if (!_streakOn) return null;
+  /// Pop-up du streak, une fois par jour, après la première série du jour
+  /// (ou à l'ouverture si la séance du jour est déjà faite).
+  Future<void> _maybeStreakPopup() async {
+    if (!await StreakPrefs.enabled(widget.userId)) return;
     final now = DateTime.now();
     final st = computeStreak(_history.map((p) => p.date), now);
-    if (st == null || st.current == 0) return null;
-    return Center(child: StreakChip(streak: st, now: now));
+    final today = DateTime(now.year, now.month, now.day);
+    if (st == null || st.current < 2 || st.lastDay != today) return;
+    final key = 'streak_popup_${widget.userId}';
+    final stamp = DateFormat('yyyy-MM-dd').format(today);
+    if (await UiPrefs.getString(key) == stamp || !mounted) return;
+    await UiPrefs.setString(key, stamp);
+    if (!mounted) return;
+    await showDialog<void>(
+        context: context, builder: (_) => StreakDialog(streak: st, now: now));
   }
 
   // ── Repos entre les séries ────────────────────────────────────────────────
@@ -575,6 +583,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       if (!mounted) return;
       setState(() => _history = all);
       _rescheduleReminders();
+      _maybeStreakPopup();
     } catch (_) {
       // Non bloquant : indicateurs masqués.
     }
@@ -605,10 +614,8 @@ class _SaisieScreenState extends State<SaisieScreen>
   Future<void> _loadWeight() async {
     final settings = await SupabaseService.instance.getSettings(widget.userId);
     applyProfilePrefs(settings); // planche activée, couleurs d'intensité
-    final streakOn = await StreakPrefs.enabled(widget.userId);
     if (mounted) {
       setState(() {
-        _streakOn = streakOn;
         _cfg = EffortSettings.fromSettings(settings);
         _nbDaysAvg = (settings['nb_days_avg'] as num?)?.toInt() ?? 5;
         _inactivityDays = (settings['inactivity_days'] as num?)?.toInt() ?? 2;
@@ -1285,7 +1292,6 @@ class _SaisieScreenState extends State<SaisieScreen>
                 onTap: _scrollToRest,
               ),
             ),
-          ...[if (!_restOffscreen) _streakChip()].whereType<Widget>(),
           IconButton(
             icon: const Icon(Icons.timer_outlined),
             onPressed: () => Navigator.of(context).push(
