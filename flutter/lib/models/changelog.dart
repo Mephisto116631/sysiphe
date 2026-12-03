@@ -15,6 +15,13 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.26.0', '3 déc. 2026', 'Le repos qui s\'adapte', [
+    '✨ Repos « Auto » : après chaque série, le repos se règle selon son '
+        'intensité (la série comparée à ton record) : plus elle est dure, plus '
+        'le repos est long.',
+    '📈 Avec le temps, il apprend de tes séries : le repos le plus court qui '
+        'te permet de refaire au moins 90 % de la série précédente.',
+  ]),
   ChangelogEntry('2.25.1', '3 déc. 2026', 'Le repos toujours visible', [
     '⏳ Si tu fais défiler la Saisie, le temps de repos reste affiché dans la '
         'barre du haut. Touche-le pour revenir au bandeau, ⏭ pour le passer.',

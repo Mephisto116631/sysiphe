@@ -354,6 +354,16 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Repos conseillé « Auto » (3/12, v2.26.0)
+
+- [x] Bandeau de repos : puce **Auto**. Après chaque série : intensité = série ÷ record de l'exercice (planche : effort ;
+      série coupée au chrono : ≥ 90 % ; exercice sans record : 75 %) → table 90 %+ 3 min · 75 % 2 min · 60 % 90 s ·
+      sinon 1 min ; puis **tes données** (≥ 10 paires de séries avec repos enregistré sur l'exercice, ≥ 3 par tranche de
+      30 s) : le plus court repos qui garde ≥ 90 % de la série précédente. Bornes 45 s – 5 min. Raison affichée sous le
+      décompte (« série à 92 % de ton record (tes données) »)
+- [x] Admin → **Repos conseillé (Auto)** : paliers, part à garder, paires minimales, bornes — `app_config.rest_advice`,
+      **communs à tous les profils**
+
 ## Catégories des exercices (18/11, v2.13.0)
 
 - [x] Réglages → **Catégories des exercices** : ranger chaque exercice avec ses propres catégories (Planche,

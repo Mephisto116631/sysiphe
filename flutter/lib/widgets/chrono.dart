@@ -530,6 +530,8 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
       _saving = true;
       _waitingRest = !last;
     });
+    // Série coupée avant l'objectif : repos Auto plus long (intensité haute).
+    if (_target > 0 && s < _target) widget.rest?.markCut();
     final ok = await widget.onChainStop!(s);
     if (!mounted) return;
     setState(() => _saving = false);

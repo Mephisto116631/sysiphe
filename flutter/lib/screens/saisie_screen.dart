@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import '../models/effort_settings.dart';
 import '../models/perf.dart';
+import '../models/rest_advice.dart';
 import '../models/session.dart';
 import '../models/stats.dart';
 import '../services/data_events.dart';
@@ -106,6 +107,10 @@ class _SaisieScreenState extends State<SaisieScreen>
       _loadWeight(),
       _loadHistory(),
       _rest.load(),
+      SupabaseService.instance
+          .getRestAdviceConfig()
+          .then((c) => _restCfg = c)
+          .catchError((_) => _restCfg),
     ]);
     _preselectFirst();
   }
@@ -146,9 +151,20 @@ class _SaisieScreenState extends State<SaisieScreen>
     }
   }
 
+  RestAdviceConfig _restCfg = const RestAdviceConfig();
+
   /// Lance le repos après une série enregistrée (aujourd'hui seulement).
-  void _startRest() {
-    if (_isToday && mounted) _rest.start();
+  /// Mode Auto : repos conseillé d'après l'intensité de la série [done].
+  void _startRest([Perf? done]) {
+    if (!_isToday || !mounted) return;
+    final cut = _rest.takeCutHint();
+    if (_rest.isAuto && done != null) {
+      final a = adviseRest(done, _history,
+          cfg: _restCfg, cut: cut);
+      _rest.start(advised: a.seconds, why: a.reason);
+    } else {
+      _rest.start();
+    }
   }
 
   // Écran éteint ou autre appli : notification de fin de repos.
@@ -261,8 +277,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     final newPr = ins != null && ins.prSerie > 0 && e.value > ins.prSerie;
     try {
       final serie = (await _freeSeries(ex, e.serie, 1)).single;
-      final sent = await SupabaseService.instance.savePerfs([
-        _makePerf(
+      final done = _makePerf(
           repos: _rest.takeLastRest(),
           exercice: ex,
           serie: serie,
@@ -275,8 +290,8 @@ class _SaisieScreenState extends State<SaisieScreen>
           elastique: e.elastique,
           tension: e.tension,
           ecartement: e.ecartement,
-        ),
-      ]);
+      );
+      final sent = await SupabaseService.instance.savePerfs([done]);
       await _loadTodayPerfs();
       _loadHistory();
       _snack(newPr
@@ -285,7 +300,7 @@ class _SaisieScreenState extends State<SaisieScreen>
               ? '$ex · série $serie enregistrée ✓'
               : '$ex · série $serie enregistrée hors ligne ✓ (envoi '
                   'automatique)');
-      _startRest();
+      _startRest(done);
       return true;
     } catch (err) {
       _snack('Erreur : $err', error: true);
@@ -837,7 +852,7 @@ class _SaisieScreenState extends State<SaisieScreen>
               : perfs.length > 1
                   ? '${perfs.length} séries enregistrées ✓'
                   : 'Enregistré ✓');
-      _startRest();
+      _startRest(perfs.last);
       return true;
     } catch (e) {
       setState(() => _saving = false);
@@ -1311,6 +1326,7 @@ class _SaisieScreenState extends State<SaisieScreen>
               builder: (_, __) => RestBar(
                 seconds: _rest.seconds,
                 onConfig: _rest.setSeconds,
+                reason: _rest.reason,
                 left: _rest.left,
                 onSkip: _rest.stop,
                 onAdjust: _rest.adjust,

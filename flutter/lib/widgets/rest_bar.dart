@@ -15,7 +15,11 @@ class RestBar extends StatelessWidget {
   final VoidCallback onSkip;
   final ValueChanged<int> onAdjust; // ± secondes
 
+  /// Mode Auto : pourquoi ce repos (affiché sous le décompte).
+  final ValueListenable<String?>? reason;
+
   const RestBar({
+    this.reason,
     super.key,
     required this.seconds,
     required this.onConfig,
@@ -26,7 +30,9 @@ class RestBar extends StatelessWidget {
 
   static String label(int s) => s == 0
       ? 'Sans'
-      : s % 60 == 0
+      : s < 0
+          ? 'Auto'
+          : s % 60 == 0
           ? '${s ~/ 60} min'
           : '$s s';
 
@@ -45,8 +51,10 @@ class RestBar extends StatelessWidget {
       valueListenable: left,
       builder: (context, d, _) {
         if (d != null) {
-          // Pendant le repos : une seule ligne bleue, compacte.
-          return Card(
+          final r = reason;
+          // Pendant le repos : une seule ligne bleue, compacte (et, en mode
+          // Auto, la raison du repos en dessous).
+          final bar = Card(
             color: Colors.blue.shade700,
             margin: EdgeInsets.zero,
             child: Padding(
@@ -82,6 +90,26 @@ class RestBar extends StatelessWidget {
               ),
             ),
           );
+          if (r == null) return bar;
+          return ValueListenableBuilder<String?>(
+            valueListenable: r,
+            builder: (context, why, _) => why == null
+                ? bar
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      bar,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+                        child: Text('Repos auto : $why',
+                            key: const ValueKey('rest-reason'),
+                            style: const TextStyle(
+                                fontSize: 12, color: AppTheme.textSecondary)),
+                      ),
+                    ],
+                  ),
+          );
         }
         // Hors repos : choix discret de la durée.
         return Wrap(
@@ -100,6 +128,15 @@ class RestBar extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 onSelected: (_) => onConfig(c),
               ),
+            ChoiceChip(
+              key: const ValueKey('rest-auto'),
+              avatar: const Icon(Icons.auto_awesome, size: 16),
+              label: const Text('Auto'),
+              tooltip: 'Repos conseillé selon l\'intensité de la série',
+              selected: seconds < 0,
+              visualDensity: VisualDensity.compact,
+              onSelected: (_) => onConfig(-1),
+            ),
           ],
         );
       },

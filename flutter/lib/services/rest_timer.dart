@@ -41,12 +41,30 @@ class RestTimer extends ChangeNotifier {
 
   static const prefKey = 'rest_seconds';
 
+  /// Réglage « Auto » : repos conseillé d'après l'intensité de la série.
+  static const auto = -1;
+
   final DateTime Function() _nowFn;
   final ChronoFx? _fxOverride;
   ChronoFx get _fx => _fxOverride ?? DeviceChronoFx.instance;
   final left = ValueNotifier<Duration?>(null);
 
-  int _seconds = 90; // 0 = sans repos automatique
+  int _seconds = 90; // 0 = sans repos automatique, [auto] = conseillé
+  bool _cutHint = false; // série coupée avant l'objectif (chrono)
+
+  /// Pourquoi ce repos (mode Auto) : « série à 92 % de ton record (table) ».
+  final reason = ValueNotifier<String?>(null);
+
+  bool get isAuto => _seconds == auto;
+
+  /// Le chrono signale une série coupée avant l'objectif (intensité haute).
+  void markCut() => _cutHint = true;
+
+  bool takeCutHint() {
+    final c = _cutHint;
+    _cutHint = false;
+    return c;
+  }
   DateTime? _end;
   DateTime? _startedAt;
   int _planned = 0; // durée prévue du repos en cours (± ajustements)
@@ -81,7 +99,7 @@ class RestTimer extends ChangeNotifier {
   /// Reprend la durée choisie la dernière fois.
   Future<void> load() async {
     final v = await UiPrefs.getInt(prefKey);
-    if (v != null && RestBar.choices.contains(v)) {
+    if (v != null && (RestBar.choices.contains(v) || v == auto)) {
       _seconds = v;
       notifyListeners();
     }
@@ -91,16 +109,20 @@ class RestTimer extends ChangeNotifier {
     _seconds = v;
     notifyListeners();
     UiPrefs.setInt(prefKey, v);
-    if (v > 0) TimerAlerts.requestPermission(); // notifications (Android 13+)
+    if (v != 0) TimerAlerts.requestPermission(); // notifications (Android 13+)
   }
 
-  /// Lance un repos (après une série enregistrée).
-  void start() {
-    if (_seconds <= 0) return;
+  /// Lance un repos (après une série enregistrée). En mode Auto : durée
+  /// [advised] (repos conseillé) et sa raison ; 90 s sans conseil.
+  void start({int? advised, String? why}) {
+    if (_seconds == 0) return;
+    final secs = isAuto ? (advised ?? 90) : _seconds;
+    if (secs <= 0) return;
+    reason.value = isAuto ? why : null;
     chronoSoundMode().then((m) => _soundMode = m);
     _startedAt = _nowFn();
-    _planned = _seconds;
-    _end = _startedAt!.add(Duration(seconds: _seconds));
+    _planned = secs;
+    _end = _startedAt!.add(Duration(seconds: secs));
     _beep = -1;
     _last = null;
     if (_done == null || _done!.isCompleted) _done = Completer<void>();
@@ -146,6 +168,7 @@ class RestTimer extends ChangeNotifier {
     if (taken != null) _last = taken;
     _end = null;
     left.value = null;
+    reason.value = null;
     // Fin du repos écran éteint : la notification « Repos terminé » reste
     // affichée jusqu'au retour dans l'app.
     natural ? TimerAlerts.cancelIfForeground() : TimerAlerts.cancelAll();
@@ -179,6 +202,7 @@ class RestTimer extends ChangeNotifier {
   void dispose() {
     _tick?.cancel();
     left.dispose();
+    reason.dispose();
     super.dispose();
   }
 }

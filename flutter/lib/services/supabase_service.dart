@@ -6,6 +6,7 @@ import '../models/avatar.dart';
 import '../models/course.dart';
 import '../models/profile.dart';
 import '../models/perf.dart';
+import '../models/rest_advice.dart';
 import 'offline_store.dart';
 import 'sync_service.dart';
 import 'ui_prefs.dart';
@@ -698,6 +699,37 @@ class SupabaseService {
       value: Map<String, dynamic>.from(v),
       version: '${row?['updated_at'] ?? ''}'
     );
+  }
+
+  /// Réglages du repos conseillé (Auto), communs à tous les profils ; le
+  /// dernier connu sans réseau, défauts s'ils n'existent pas.
+  Future<RestAdviceConfig> getRestAdviceConfig() async {
+    const key = 'rest_advice_config';
+    try {
+      final res = await _db
+          .from('app_config')
+          .select('value')
+          .eq('key', 'rest_advice')
+          .maybeSingle()
+          .timeout(_timeout);
+      final v = res?['value'];
+      await UiPrefs.setString(key, jsonEncode(v));
+      return RestAdviceConfig.fromJson(v);
+    } catch (_) {
+      try {
+        final c = await UiPrefs.getString(key);
+        return RestAdviceConfig.fromJson(c == null ? null : jsonDecode(c));
+      } catch (_) {
+        return const RestAdviceConfig();
+      }
+    }
+  }
+
+  /// Admin : réglages du repos conseillé, pour tous les profils.
+  Future<void> setRestAdviceConfig(RestAdviceConfig c) async {
+    await _db.rpc('admin_set_config',
+        params: {'p_key': 'rest_advice', 'p_value': c.toJson()});
+    await UiPrefs.setString('rest_advice_config', jsonEncode(c.toJson()));
   }
 
   /// Admin : enregistre le modèle commun (coefficients seulement).

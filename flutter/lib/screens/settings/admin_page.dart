@@ -4,6 +4,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../services/supabase_service.dart';
 import '../../theme.dart';
 import 'admin_push_page.dart';
+import 'admin_rest_page.dart';
 import 'common.dart';
 
 /// Réglages → Admin (profils admin seulement) : export de toute la base,
@@ -53,6 +54,18 @@ class AdminPage extends StatelessWidget {
                   subtitle: const Text(
                       'Toutes les séries de tous les profils, en CSV'),
                   onTap: () => _exportAll(context),
+                ),
+                ListTile(
+                  key: const ValueKey('admin-rest'),
+                  leading: const Icon(Icons.hourglass_bottom,
+                      color: AppTheme.primaryBlue),
+                  title: const Text('Repos conseillé (Auto)'),
+                  subtitle: const Text(
+                      'Paliers d\'intensité, part à garder, limites — pour tous'),
+                  trailing: const Icon(Icons.chevron_right,
+                      color: AppTheme.textSecondary),
+                  onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const AdminRestPage())),
                 ),
                 ListTile(
                   key: const ValueKey('admin-push'),
