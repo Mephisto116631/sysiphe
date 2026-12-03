@@ -409,14 +409,6 @@ Map<String, List<DayPoint>> seriesByVariante(Iterable<Perf> perfs,
   return {for (final k in keys) k: out[k]!};
 }
 
-/// Ramène une courbe en % de son meilleur jour (meilleur = 100).
-List<DayPoint> normalizeToBest(List<DayPoint> points) {
-  if (points.isEmpty) return const [];
-  final best = points.map((p) => p.value).reduce((a, b) => a > b ? a : b);
-  if (best <= 0) return [for (final p in points) DayPoint(p.date, 0)];
-  return [for (final p in points) DayPoint(p.date, p.value / best * 100)];
-}
-
 /// Aligne plusieurs courbes sur les mêmes dates en reportant la dernière
 /// valeur connue (équivalent du `ffill` du web). Avant le premier point d'une
 /// courbe, rien n'est inventé.
@@ -441,49 +433,51 @@ Map<String, List<DayPoint>> forwardFill(Map<String, List<DayPoint>> series) {
   };
 }
 
-/// Catégorie affichée : les écritures d'une même catégorie sont regroupées
-/// (« Force isométrique » → « Force Iso », comme la migration en attente).
-String normalizeCategory(String raw) {
-  final c = raw.trim();
-  if (c.isEmpty) return 'Autre';
-  final l = c.toLowerCase();
-  if (l == 'force iso' ||
-      l == 'force isométrique' ||
-      l == 'force isometrique') {
-    return 'Force Iso';
-  }
-  return c[0].toUpperCase() + c.substring(1);
+// ─── Bilan de la période ───────────────────────────────────────────────────
+
+enum ProgressTrend { up, flat, down }
+
+/// Progression d'un exercice sur une période : moyenne des premières séances
+/// contre moyenne des dernières (jusqu'à 3 de chaque côté), dans la mesure
+/// de sa courbe (volume, tonnage, effort de la planche…).
+class ExerciseProgress {
+  final String exercice;
+  final int sessions;
+  final double? pct; // null : départ à 0
+  final StatMetric metric;
+  const ExerciseProgress(this.exercice, this.sessions, this.pct, this.metric);
+
+  /// ±3 % : stable.
+  ProgressTrend get trend => pct == null || pct!.abs() < 3
+      ? ProgressTrend.flat
+      : pct! > 0
+          ? ProgressTrend.up
+          : ProgressTrend.down;
 }
 
-enum Bucket { week, month }
-
-/// Début de la semaine (lundi) ou du mois contenant [d].
-DateTime bucketStart(DateTime d, Bucket b) => b == Bucket.month
-    ? DateTime(d.year, d.month)
-    : DateTime(d.year, d.month, d.day - (d.weekday - DateTime.monday));
-
-/// Nombre de séries par catégorie, par semaine ou par mois, dans l'ordre
-/// chronologique. Les semaines / mois sans séance de la plage sont inclus
-/// (barres vides) pour ne pas tasser l'axe du temps.
-List<(DateTime, Map<String, int>)> setsByCategory(
-    Iterable<Perf> perfs, Bucket bucket) {
-  final counts = <DateTime, Map<String, int>>{};
+/// Exercices avec au moins 2 séances sur la période, du plus grand progrès
+/// au plus grand recul.
+List<ExerciseProgress> progressByExercise(Iterable<Perf> perfs) {
+  final byEx = <String, List<Perf>>{};
   for (final p in perfs) {
-    final k = bucketStart(p.date, bucket);
-    final m = counts[k] ??= {};
-    final c = normalizeCategory(p.categorie);
-    m[c] = (m[c] ?? 0) + 1;
+    if (p.exercice.isEmpty) continue;
+    (byEx[p.exercice] ??= []).add(p);
   }
-  if (counts.isEmpty) return const [];
-  final keys = counts.keys.toList()..sort();
-  final out = <(DateTime, Map<String, int>)>[];
-  var k = keys.first;
-  while (!k.isAfter(keys.last)) {
-    out.add((k, counts[k] ?? const {}));
-    k = bucket == Bucket.month
-        ? DateTime(k.year, k.month + 1)
-        : DateTime(k.year, k.month, k.day + 7);
-  }
+  final out = <ExerciseProgress>[];
+  byEx.forEach((ex, list) {
+    final metric = metricFor(list);
+    final pts = dailySeries(list, metric);
+    if (pts.length < 2) return;
+    final k = (pts.length ~/ 2).clamp(1, 3);
+    double mean(Iterable<DayPoint> x) =>
+        x.map((p) => p.value).reduce((a, b) => a + b) / x.length;
+    final start = mean(pts.take(k));
+    final end = mean(pts.skip(pts.length - k));
+    out.add(ExerciseProgress(ex, pts.length,
+        start > 0 ? (end - start) / start * 100 : null, metric));
+  });
+  out.sort((a, b) => (b.pct ?? double.negativeInfinity)
+      .compareTo(a.pct ?? double.negativeInfinity));
   return out;
 }
 

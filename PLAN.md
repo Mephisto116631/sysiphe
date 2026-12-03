@@ -354,6 +354,14 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Stats : Exercice · Bilan · Suivi du poids (3/12, v2.29.0)
+
+- [x] Comparer et Catégories retirés (catégories rarement renseignées ; variantes de planche déjà dans Exercice → Par
+      variante). `CategoryBars`, `setsByCategory`, `normalizeToBest` supprimés
+- [x] **Bilan** : séances, séries, exercices de la période (écart avec la période précédente) ; progression par
+      exercice (moyenne des ≤ 3 premières séances contre les ≤ 3 dernières, ±3 % = stable), triée ; toucher → Exercice
+- [x] « Corps » renommé **Suivi du poids**
+
 ## Streak personnalisé (3/12, v2.28.0)
 
 - [x] `computeStreak` : repos moyen (8 dernières semaines, sinon 10 derniers repos ; coupures > 30 j exclues),

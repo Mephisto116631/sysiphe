@@ -8,7 +8,6 @@ import '../services/ui_prefs.dart';
 import '../theme.dart';
 import '../widgets/load_error.dart';
 import '../widgets/stats/body_stats.dart';
-import '../widgets/stats/category_bars.dart';
 import '../widgets/stats/course_stats.dart';
 import '../widgets/stats/multi_line_chart.dart';
 import '../widgets/stats/series_legend.dart';
@@ -26,12 +25,11 @@ enum _Period {
   const _Period(this.label, this.days);
 }
 
-/// Nombre maximal d'exercices comparés (au-delà, illisible sur un téléphone).
-const kMaxCompared = 5;
 const _chartHeight = 260.0;
 
 /// Onglet Stats : un exercice (courbe, record, tendance ; planche par
-/// variante), comparaison de plusieurs exercices, séries par catégorie.
+/// variante), bilan de la période (progression par exercice), suivi du
+/// poids.
 class StatsScreen extends StatefulWidget {
   final String userId;
 
@@ -47,16 +45,12 @@ class StatsScreen extends StatefulWidget {
 class _StatsScreenState extends State<StatsScreen> {
   List<Perf> _all = []; // tout l'historique, chargé une fois
   List<String> _exercices = []; // ordre alphabétique (menu)
-  List<String> _recent = []; // du plus récent au plus ancien (comparaison)
   String? _selected;
   _Period _period = _Period.all;
   bool _plancheTime = false; // planche : effort (défaut) ou temps
   bool _bestSet = false; // autres exercices : volume (défaut) ou meilleure série
   bool _byVariante = false; // planche : une courbe par variante
   final Set<String> _hiddenVariantes = {};
-  List<String> _compared = [];
-  bool _comparePct = true; // comparaison en % du record
-  final Set<String> _hiddenCategories = {};
   bool _loading = true;
   Object? _error;
 
@@ -78,8 +72,6 @@ class _StatsScreenState extends State<StatsScreen> {
     _load();
   }
 
-  String get _compareKey => 'stats_compare_${widget.userId}';
-
   /// Filtres mémorisés sur l'appareil : période, mode de la planche, options
   /// de comparaison (l'exercice est restauré au chargement, par profil).
   Future<void> _restorePrefs() async {
@@ -87,7 +79,6 @@ class _StatsScreenState extends State<StatsScreen> {
     final t = await UiPrefs.getBool('stats_planche_time');
     final b = await UiPrefs.getBool('stats_best_set');
     final v = await UiPrefs.getBool('stats_par_variante');
-    final pct = await UiPrefs.getBool('stats_compare_pct');
     if (!mounted) return;
     setState(() {
       for (final e in _Period.values) {
@@ -96,7 +87,6 @@ class _StatsScreenState extends State<StatsScreen> {
       _plancheTime = t ?? _plancheTime;
       _bestSet = b ?? _bestSet;
       _byVariante = v ?? _byVariante;
-      _comparePct = pct ?? _comparePct;
     });
   }
 
@@ -122,12 +112,10 @@ class _StatsScreenState extends State<StatsScreen> {
       final recent = [...names]
         ..sort((a, b) => lastDay[b]!.compareTo(lastDay[a]!));
       final saved = await UiPrefs.getString('stats_exercice_${widget.userId}');
-      final savedCompare = await UiPrefs.getString(_compareKey);
       if (!mounted) return;
       setState(() {
         _all = all;
         _exercices = names;
-        _recent = recent;
         if (_selected == null && saved != null && names.contains(saved)) {
           _selected = saved; // dernier exercice regardé
         }
@@ -139,13 +127,6 @@ class _StatsScreenState extends State<StatsScreen> {
               ? planche.first
               : (recent.isNotEmpty ? recent.first : null);
         }
-        final kept = (savedCompare ?? '')
-            .split('\n')
-            .where(names.contains)
-            .take(kMaxCompared)
-            .toList();
-        // Par défaut : les 3 exercices les plus récents.
-        _compared = kept.isNotEmpty ? kept : recent.take(3).toList();
         _loading = false;
       });
     } catch (e) {
@@ -168,7 +149,7 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: kCourse ? 5 : 4,
+      length: kCourse ? 4 : 3,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Stats'),
@@ -181,12 +162,12 @@ class _StatsScreenState extends State<StatsScreen> {
           bottom: const TabBar(
             isScrollable: kCourse,
             tabAlignment: kCourse ? TabAlignment.start : null,
+            labelPadding: EdgeInsets.symmetric(horizontal: 8),
             tabs: [
               Tab(text: 'Exercice'),
-              Tab(text: 'Comparer'),
-              Tab(text: 'Catégories'),
+              Tab(text: 'Bilan'),
               if (kCourse) Tab(text: 'Course'),
-              Tab(text: 'Corps'),
+              Tab(text: 'Suivi du poids'),
             ],
           ),
         ),
@@ -203,8 +184,7 @@ class _StatsScreenState extends State<StatsScreen> {
                           Expanded(
                             child: TabBarView(children: [
                               _exerciseTab(context),
-                              _compareTab(context),
-                              _categoriesTab(context),
+                              Builder(builder: _bilanTab),
                               if (kCourse)
                                 CourseStatsTab(
                                     userId: widget.userId,
@@ -388,193 +368,108 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  // ─── Onglet Comparer ──────────────────────────────────────────────────────
+  // ─── Onglet Bilan ─────────────────────────────────────────────────────────
 
-  void _toggleCompared(String e) {
-    setState(() {
-      if (_compared.contains(e)) {
-        _compared = [..._compared]..remove(e);
-      } else if (_compared.length < kMaxCompared) {
-        _compared = [..._compared, e];
-      }
-    });
-    UiPrefs.setString(_compareKey, _compared.join('\n'));
+  static int _sessions(Iterable<Perf> l) =>
+      {for (final p in l) DateTime(p.date.year, p.date.month, p.date.day)}
+          .length;
+
+  /// « +3 » / « −2 » / « = » par rapport à la période précédente.
+  static String _delta(int now, int before) {
+    final d = now - before;
+    return d > 0 ? '+$d' : (d < 0 ? '−${-d}' : '=');
   }
 
-  Widget _compareTab(BuildContext context) {
+  void _openExercise(BuildContext context, String e) {
+    setState(() => _selected = e);
+    UiPrefs.setString('stats_exercice_${widget.userId}', e);
+    DefaultTabController.of(context).animateTo(0);
+  }
+
+  Widget _bilanTab(BuildContext context) {
     final period = _inPeriod;
-    final raw = <String, List<DayPoint>>{};
-    final units = <String, String>{};
-    for (final e in _compared) {
-      final perfs = period.where((p) => p.exercice == e).toList();
-      final metric = metricFor(perfs);
-      raw[e] = dailySeries(perfs, metric);
-      units[e] = metric.unit(perfs.isEmpty ? 'Reps' : perfs.first.unite);
+    final days = _period.days;
+    List<Perf>? prev;
+    if (days != null) {
+      final now = DateTime.now();
+      final to = now.subtract(Duration(days: days));
+      final from = now.subtract(Duration(days: days * 2));
+      prev = [
+        for (final p in _all)
+          if (!p.date.isBefore(from) && p.date.isBefore(to)) p
+      ];
     }
-    final lines = forwardFill({
-      for (final e in raw.entries)
-        e.key: _comparePct ? normalizeToBest(e.value) : e.value,
-    });
-    Color color(String e) => AppTheme.seriesColor(_compared.indexOf(e));
+    final progress = progressByExercise(period);
+    final theme = Theme.of(context);
+    String sub(String label, int now, int Function(List<Perf>) of) =>
+        prev == null || prev.isEmpty
+            ? label
+            : '$label\n${_delta(now, of(prev))} vs avant';
+    final nSessions = _sessions(period);
+    final nExos = {for (final p in period) p.exercice}.length;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Exercices (jusqu\'à $kMaxCompared)',
-            style: Theme.of(context).textTheme.bodySmall),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final e in _recent)
-              FilterChip(
-                avatar: _compared.contains(e)
-                    ? CircleAvatar(backgroundColor: color(e), radius: 6)
-                    : null,
-                label: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 160),
-                  child: Text(e, overflow: TextOverflow.ellipsis),
-                ),
-                selected: _compared.contains(e),
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
-                onSelected:
-                    !_compared.contains(e) && _compared.length >= kMaxCompared
-                        ? null
-                        : (_) => _toggleCompared(e),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: true, label: Text('En % du record')),
-              ButtonSegment(value: false, label: Text('Valeurs brutes')),
-            ],
-            selected: {_comparePct},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) {
-              setState(() => _comparePct = s.first);
-              UiPrefs.setBool('stats_compare_pct', s.first);
-            },
-          ),
-        ),
+        Row(children: [
+          Expanded(
+              child: StatCard(
+                  label: sub('Séances', nSessions, _sessions),
+                  value: '$nSessions')),
+          Expanded(
+              child: StatCard(
+                  label: sub('Séries', period.length, (l) => l.length),
+                  value: '${period.length}')),
+          Expanded(
+              child: StatCard(
+                  label: sub('Exercices', nExos,
+                      (l) => {for (final p in l) p.exercice}.length),
+                  value: '$nExos')),
+        ]),
         const SizedBox(height: 16),
-        if (_compared.isEmpty)
-          _empty(context, 'Choisis des exercices à comparer')
-        else if (lines.values.every((l) => l.isEmpty))
-          _empty(context, 'Aucune séance sur cette période')
-        else ...[
-          Text(
-              _comparePct
-                  ? '100 % = meilleure séance de la période'
-                  : 'Volume, tonnage, effort ou meilleure valeur selon '
-                      'l\'exercice',
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: _chartHeight,
-            child: MultiLineChart(
-              series: [
-                for (final e in _compared)
-                  ChartSeries(e, lines[e] ?? const [], color(e)),
-              ],
-              unitOf: (e) => _comparePct ? ' %' : units[e] ?? '',
-            ),
-          ),
-          const SizedBox(height: 16),
-          for (final e in _compared)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4, right: 8),
-                    child: CircleAvatar(backgroundColor: color(e), radius: 6),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(e,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 4),
-                        TrendBadge(result: detectPlateau(raw[e] ?? const [])),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-
-  // ─── Onglet Catégories ────────────────────────────────────────────────────
-
-  Widget _categoriesTab(BuildContext context) {
-    final bucket = _period == _Period.all ? Bucket.month : Bucket.week;
-    final buckets = setsByCategory(_inPeriod, bucket);
-    final totals = <String, int>{};
-    for (final (_, m) in buckets) {
-      m.forEach((c, n) => totals[c] = (totals[c] ?? 0) + n);
-    }
-    final categories = totals.keys.toList()
-      ..sort((a, b) => totals[b]!.compareTo(totals[a]!));
-    final shown = [
-      for (final (d, m) in buckets)
-        (
-          d,
-          {
-            for (final e in m.entries)
-              if (!_hiddenCategories.contains(e.key)) e.key: e.value
-          }
-        )
-    ];
-    final sum = totals.values.fold<int>(0, (a, b) => a + b);
-    String label(String c) => '$c · ${totals[c]}';
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+        Text('Progression par exercice', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
         Text(
-            'Séries par catégorie, par '
-            '${bucket == Bucket.month ? 'mois' : 'semaine'}',
-            style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 12),
-        if (buckets.isEmpty)
-          _empty(context, 'Aucune séance sur cette période')
-        else ...[
-          SeriesLegend(
-            items: [
-              for (final (i, c) in categories.indexed)
-                (label(c), AppTheme.seriesColor(i))
-            ],
-            hidden: {for (final c in _hiddenCategories) label(c)},
-            onToggle: (l) {
-              final c = categories.firstWhere((c) => label(c) == l);
-              setState(() => _hiddenCategories.contains(c)
-                  ? _hiddenCategories.remove(c)
-                  : _hiddenCategories.add(c));
-            },
+            'Premières séances de la période contre les dernières (volume, '
+            'ou effort pour la planche). Touche un exercice pour sa courbe.',
+            style: theme.textTheme.bodySmall),
+        const SizedBox(height: 8),
+        if (progress.isEmpty)
+          _empty(context, 'Pas encore 2 séances d\'un même exercice '
+              'sur cette période')
+        else
+          Card(
+            child: Column(children: [
+              for (final e in progress)
+                ListTile(
+                  key: ValueKey('bilan-${e.exercice}'),
+                  dense: true,
+                  leading: Icon(
+                    switch (e.trend) {
+                      ProgressTrend.up => Icons.trending_up,
+                      ProgressTrend.flat => Icons.trending_flat,
+                      ProgressTrend.down => Icons.trending_down,
+                    },
+                    color: switch (e.trend) {
+                      ProgressTrend.up => Colors.green.shade700,
+                      ProgressTrend.flat => AppTheme.textSecondary,
+                      ProgressTrend.down => Colors.red.shade700,
+                    },
+                  ),
+                  title: Text(e.exercice, overflow: TextOverflow.ellipsis),
+                  subtitle: Text('${e.sessions} séances'),
+                  trailing: Text(
+                    e.pct == null
+                        ? '—'
+                        : '${e.pct! >= 0 ? '+' : '−'}'
+                            '${e.pct!.abs().round()} %',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                  onTap: () => _openExercise(context, e.exercice),
+                ),
+            ]),
           ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: _chartHeight,
-            child: CategoryBars(
-                buckets: shown, categories: categories, bucket: bucket),
-          ),
-          const SizedBox(height: 12),
-          Text('$sum séries sur la période',
-              style: Theme.of(context).textTheme.bodySmall),
-        ],
       ],
     );
   }

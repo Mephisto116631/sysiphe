@@ -309,13 +309,6 @@ void main() {
           t.keys, ['Tuck', 'Full']); // en temps, la Tuck tient plus longtemps
     });
 
-    test('% du record : meilleur jour = 100', () {
-      final n = normalizeToBest(pts([j1, j2], [40, 80]));
-      expect(n.map((p) => p.value), [50, 100]);
-      expect(normalizeToBest(const []), isEmpty);
-      expect(normalizeToBest(pts([j1], [0])).single.value, 0);
-    });
-
     test('alignement : dernière valeur reportée, rien avant le début', () {
       final a = pts([j1, j2], [1, 3]);
       final b = pts([DateTime(2026, 7, 2)], [10]);
@@ -325,50 +318,30 @@ void main() {
       expect(f['b']!.map((p) => p.value), [10, 10]);
     });
 
-    test('catégories regroupées', () {
-      expect(normalizeCategory('Force isométrique'), 'Force Iso');
-      expect(normalizeCategory('force iso '), 'Force Iso');
-      expect(normalizeCategory('gainage'), 'Gainage');
-      expect(normalizeCategory('  '), 'Autre');
-    });
-
-    test('semaine commençant le lundi, y compris à cheval sur l\'année', () {
-      expect(bucketStart(DateTime(2026, 11, 18), Bucket.week),
-          DateTime(2026, 11, 16)); // mercredi → lundi
-      expect(bucketStart(DateTime(2026, 11, 16), Bucket.week),
-          DateTime(2026, 11, 16));
-      expect(bucketStart(DateTime(2027, 1, 2), Bucket.week),
-          DateTime(2026, 12, 28));
-      expect(bucketStart(DateTime(2026, 11, 18), Bucket.month),
-          DateTime(2026, 11));
-    });
-
-    test('séries par catégorie, semaines vides incluses', () {
-      Perf s(DateTime d, String c) =>
-          Perf(userId: 'u', date: d, exercice: 'x', categorie: c);
-      final r = setsByCategory([
-        s(DateTime(2026, 11, 2), 'Musculation'),
-        s(DateTime(2026, 11, 3), 'Musculation'),
-        s(DateTime(2026, 11, 4), 'Force isométrique'),
-        s(DateTime(2026, 11, 18), 'Force Iso'),
-      ], Bucket.week);
-      expect(
-          r.map((e) => e.$1),
-          [
-            DateTime(2026, 10, 26),
-            DateTime(2026, 11, 2),
-            DateTime(2026, 11, 9),
-            DateTime(2026, 11, 16),
-          ].sublist(1));
-      expect(r[0].$2, {'Musculation': 2, 'Force Iso': 1});
-      expect(r[1].$2, isEmpty);
-      expect(r[2].$2, {'Force Iso': 1});
-      final m = setsByCategory([
-        s(DateTime(2026, 12, 30), 'Gainage'),
-        s(DateTime(2027, 2, 1), 'Gainage'),
-      ], Bucket.month);
-      expect(m.map((e) => e.$1),
-          [DateTime(2026, 12), DateTime(2027, 1), DateTime(2027, 2)]);
+    test('bilan : progression début / fin de période, triée', () {
+      Perf r(String ex, int day, double v) => Perf(
+          userId: 'u',
+          date: DateTime(2026, 11, day),
+          exercice: ex,
+          performance: v,
+          unite: 'Reps');
+      final b = progressByExercise([
+        // Pompes : 10, 10, 12, 12 → (10+10)/2 → (12+12)/2 = +20 %
+        r('Pompes', 1, 10), r('Pompes', 3, 10), r('Pompes', 5, 12),
+        r('Pompes', 7, 12),
+        // Tractions : 10 puis 9 = −10 %
+        r('Tractions', 2, 10), r('Tractions', 6, 9),
+        // Dips : stable (+2 %)
+        r('Dips', 2, 50), r('Dips', 6, 51),
+        // Une seule séance : absent
+        r('Squat', 4, 30),
+      ]);
+      expect(b.map((e) => e.exercice), ['Pompes', 'Dips', 'Tractions']);
+      expect(b[0].pct, closeTo(20, 1e-9));
+      expect(b[0].trend, ProgressTrend.up);
+      expect(b[1].trend, ProgressTrend.flat);
+      expect(b[2].trend, ProgressTrend.down);
+      expect(b[0].sessions, 4);
     });
   });
 }
