@@ -20,6 +20,8 @@ const kChangelog = <ChangelogEntry>[
         'nouvelle pesée…) : Stats → Corps montre ta courbe.',
     '📏 Renseigne taille, année de naissance et sexe : IMC, masse grasse '
         'estimée, calories par jour et poids conseillé.',
+    '⏱️ Minuteur (HIIT, Tabata…) : les boutons Pause et Passer s\'affichent '
+        'à nouveau, et le numéro du cycle avance bien.',
   ]),
   ChangelogEntry('2.26.0', '3 déc. 2026', 'Le repos qui s\'adapte', [
     '✨ Repos « Auto » : après chaque série, le repos se règle selon son '
