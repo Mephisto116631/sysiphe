@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'effort_settings.dart';
 import 'perf.dart';
 
 /// Le modèle d'effort planche complet (poids + 4 tables de coefficients),
@@ -15,7 +16,7 @@ class EffortModel {
     required this.tensions,
   });
 
-  factory EffortModel.defaults({double weight = 97}) => EffortModel(
+  factory EffortModel.defaults({double weight = kFallbackWeight}) => EffortModel(
         weight: weight,
         variantes: Map.of(kVariantes),
         formes: Map.of(kFormes),
@@ -25,7 +26,7 @@ class EffortModel {
 
   /// Depuis une ligne user_settings (clés absentes → valeurs par défaut).
   factory EffortModel.fromSettings(Map<String, dynamic> s) => EffortModel(
-        weight: (s['weight'] as num?)?.toDouble() ?? 97,
+        weight: (s['weight'] as num?)?.toDouble() ?? kFallbackWeight,
         variantes: mergeConfig(s['variantes_config'], kVariantes),
         formes: mergeConfig(s['formes_config'], kFormes),
         elastiques: mergeConfig(s['elastiques_config'], kElastiques),

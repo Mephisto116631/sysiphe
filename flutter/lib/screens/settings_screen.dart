@@ -30,7 +30,7 @@ import 'settings/training_page.dart';
 
 /// État résumé affiché sous chaque entrée de l'écran principal.
 class SettingsSummary {
-  final double weight;
+  final double? weight;
   final bool enableCharges;
   final bool remindersOn;
   final int reminderHour;
@@ -42,7 +42,7 @@ class SettingsSummary {
   const SettingsSummary({
     this.streak,
     this.streakOn = true,
-    this.weight = 97,
+    this.weight,
     this.enableCharges = true,
     this.remindersOn = true,
     this.reminderHour = Reminders.defaultHour,
@@ -57,7 +57,7 @@ class SettingsSummary {
       email = GoogleAccount.currentEmail;
     } catch (_) {}
     return SettingsSummary(
-      weight: (s['weight'] as num?)?.toDouble() ?? 97,
+      weight: (s['weight'] as num?)?.toDouble(),
       enableCharges: s['enable_charges'] as bool? ?? true,
       remindersOn: await Reminders.enabled(),
       reminderHour: await Reminders.hour(),
@@ -197,7 +197,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: theme.textTheme.titleMedium),
                   subtitle: Text(s == null
                       ? 'Profil actif'
-                      : 'Profil actif · ${_num(s.weight)} kg'),
+                      : s.weight == null
+                          ? 'Profil actif'
+                          : 'Profil actif · ${_num(s.weight!)} kg'),
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -237,7 +239,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: 'Entraînement',
                   subtitle: s == null
                       ? 'Poids, champ lest'
-                      : 'Poids ${_num(s.weight)} kg · lest '
+                      : '${s.weight == null ? 'Poids à renseigner' : 'Poids ${_num(s.weight!)} kg'} · lest '
                           '${s.enableCharges ? 'affiché' : 'masqué'}',
                   onTap: () => _open(TrainingPage(userId: widget.userId)),
                 ),

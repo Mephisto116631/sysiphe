@@ -13,6 +13,7 @@ import '../services/supabase_service.dart';
 import '../services/reminders.dart';
 import '../services/profile_prefs.dart';
 import '../services/rest_timer.dart';
+import '../services/settings_transfer.dart';
 import '../services/sync_service.dart';
 import '../services/ui_prefs.dart';
 import '../theme.dart';
@@ -624,6 +625,60 @@ class _SaisieScreenState extends State<SaisieScreen>
         _assistables = a is List ? a.map((e) => '$e'.trim()).toSet() : {};
       });
       if (_history.isNotEmpty) _rescheduleReminders();
+      if (settings['weight'] == null) _askWeight();
+    }
+  }
+
+  /// Poids jamais saisi : on le demande (au plus une fois par semaine si
+  /// « Plus tard »), plutôt que de supposer une valeur.
+  Future<void> _askWeight() async {
+    final key = 'weight_asked_${widget.userId}';
+    final last = DateTime.tryParse(await UiPrefs.getString(key) ?? '');
+    final now = DateTime.now();
+    if (last != null && now.difference(last).inDays < 7) return;
+    await UiPrefs.setString(key, now.toIso8601String());
+    if (!mounted) return;
+    final ctrl = TextEditingController();
+    final v = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ton poids'),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Il sert au calcul de l\'effort et au suivi du poids.'),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('ask-weight'),
+            controller: ctrl,
+            autofocus: true,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))
+            ],
+            decoration: const InputDecoration(suffixText: 'kg'),
+          ),
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Plus tard')),
+          FilledButton(
+              key: const ValueKey('ask-weight-ok'),
+              onPressed: () {
+                final w = double.tryParse(ctrl.text.replaceAll(',', '.'));
+                if (w != null && w > 20 && w < 400) Navigator.pop(ctx, w);
+              },
+              child: const Text('OK')),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (v == null || !mounted) return;
+    try {
+      await SupabaseService.instance.saveSettings(widget.userId, {'weight': v});
+      await recalcPlancheEfforts(widget.userId);
+      notifyDataChanged();
+    } catch (e) {
+      _snack('Poids non enregistré', error: true);
     }
   }
 

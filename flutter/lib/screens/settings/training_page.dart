@@ -42,7 +42,7 @@ class _TrainingPageState extends State<TrainingPage> {
     if (!mounted) return;
     setState(() {
       _overtime = over;
-      _weightCtrl.text = ((s['weight'] as num?)?.toString() ?? '97');
+      _weightCtrl.text = ((s['weight'] as num?)?.toString() ?? '');
       _enableCharges = s['enable_charges'] as bool? ?? true;
       _loading = false;
     });
@@ -129,7 +129,7 @@ class _TrainingPageState extends State<TrainingPage> {
                                       RegExp(r'[\d.,]')),
                                 ],
                                 decoration: const InputDecoration(
-                                    labelText: 'Poids', suffixText: 'kg'),
+                                    labelText: 'Poids', hintText: 'Ton poids', suffixText: 'kg'),
                               ),
                             ),
                             const SizedBox(width: 10),

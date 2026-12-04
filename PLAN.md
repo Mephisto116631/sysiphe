@@ -354,6 +354,12 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Poids sans valeur par défaut (4/12, v2.30.2)
+
+- [x] `user_settings.weight` n'a plus de défaut (97) ; points fictifs de 97 kg supprimés du suivi (migration)
+- [x] Profil sans poids : la Saisie le demande (« Plus tard » → redemandé après 7 jours) ; Réglages affiche « Poids
+      à renseigner » ; l'effort utilise 70 kg en secours tant que rien n'est saisi
+
 ## Calendrier : proximité des records (4/12, v2.30.0)
 
 - [x] Couleur d'un jour = moyenne, sur ses exercices, de « meilleure série du jour ÷ record à cette date » (pas

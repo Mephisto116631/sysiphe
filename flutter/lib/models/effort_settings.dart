@@ -3,6 +3,10 @@ import 'perf.dart';
 /// Réglages d'effort de l'utilisateur (poids + calibrations planche et
 /// assistables), lus dans user_settings. Une table absente (null) = valeurs
 /// par défaut. Regroupe les calculs d'effort de la Saisie.
+/// Poids utilisé pour l'effort tant que le profil n'a pas saisi le sien
+/// (jamais enregistré ni affiché : la Saisie le demande).
+const kFallbackWeight = 70.0;
+
 class EffortSettings {
   final double weight;
   final Map<String, double>? variantes,
@@ -12,7 +16,7 @@ class EffortSettings {
       ecartements;
 
   const EffortSettings({
-    this.weight = 97.0,
+    this.weight = kFallbackWeight,
     this.variantes,
     this.formes,
     this.elastiques,
@@ -21,7 +25,7 @@ class EffortSettings {
   });
 
   factory EffortSettings.fromSettings(Map<String, dynamic> s) => EffortSettings(
-        weight: (s['weight'] as num?)?.toDouble() ?? 97.0,
+        weight: (s['weight'] as num?)?.toDouble() ?? kFallbackWeight,
         variantes: mergeConfig(s['variantes_config'], kVariantes),
         formes: mergeConfig(s['formes_config'], kFormes),
         elastiques: mergeConfig(s['elastiques_config'], kElastiques),
