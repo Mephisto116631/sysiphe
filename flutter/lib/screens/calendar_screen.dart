@@ -162,7 +162,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
       if (info != null) '${info.sets} série${info.sets > 1 ? 's' : ''}',
       if (info != null) '${(info.pct * 100).round()} % de tes records',
       if (run) 'course',
-      if (info == null && !run) 'repos',
     ];
     return Card(
       key: const ValueKey('day-detail'),
@@ -267,7 +266,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       ),
                     ),
                   ),
-                  if (_selectedDay != null) ...[
+                  if (_selectedDay != null &&
+                      (_intensity.containsKey(_key(_selectedDay!)) ||
+                          _runDays.contains(_key(_selectedDay!)))) ...[
                     const SizedBox(height: 10),
                     _dayDetail(_selectedDay!),
                   ],
