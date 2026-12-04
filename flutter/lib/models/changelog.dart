@@ -15,6 +15,10 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.30.1', '4 déc. 2026', 'Calendrier épuré', [
+    '📅 Toucher un jour de repos n\'affiche plus rien : le détail apparaît '
+        'seulement pour un jour d\'entraînement.',
+  ]),
   ChangelogEntry('2.30.0', '4 déc. 2026', 'Un calendrier qui parle de tes records', [
     '📅 La couleur d\'un jour montre à quel point tu étais proche de tes '
         'records ce jour-là : meilleure série du jour ÷ record à cette date. '

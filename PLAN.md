@@ -361,6 +361,7 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] Point orange = record battu ce jour-là (record égalé et première séance d'un exercice non comptés)
 - [x] Toucher un jour affiche son détail : séries, % des records, records battus
 - [x] Jours de course : icône conservée, fond orange clair s'il n'y a pas de série
+- [x] v2.30.1 : rien sous le calendrier pour un jour de repos
 
 ## Stats : Exercice · Bilan · Suivi du poids (3/12, v2.29.0)
 
