@@ -81,9 +81,9 @@ void main() {
               weight: 80));
     });
 
-    test('poids par défaut 97 kg', () {
-      expect(const EffortSettings().weight, 97);
-      expect(EffortSettings.fromSettings({}).weight, 97);
+    test('poids absent : valeur de secours pour l\'effort', () {
+      expect(const EffortSettings().weight, kFallbackWeight);
+      expect(EffortSettings.fromSettings({}).weight, kFallbackWeight);
     });
   });
 

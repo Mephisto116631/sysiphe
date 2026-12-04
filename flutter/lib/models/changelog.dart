@@ -15,6 +15,12 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.30.2', '4 déc. 2026', 'Ton vrai poids', [
+    '⚖️ Plus de poids supposé à 97 kg : un profil sans poids se le voit '
+        'demander à l\'ouverture de la Saisie (« Plus tard » possible).',
+    '🧹 Les premiers points de 97 kg du suivi du poids, jamais saisis, sont '
+        'supprimés.',
+  ]),
   ChangelogEntry('2.30.1', '4 déc. 2026', 'Calendrier épuré', [
     '📅 Toucher un jour de repos n\'affiche plus rien : le détail apparaît '
         'seulement pour un jour d\'entraînement.',
