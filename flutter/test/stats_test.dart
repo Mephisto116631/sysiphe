@@ -344,4 +344,38 @@ void main() {
       expect(b[0].sessions, 4);
     });
   });
+
+  group('dayIntensities — calendrier', () {
+    Perf p(int day, String ex, double v, {String unite = 'Reps'}) => Perf(
+        userId: 'u',
+        date: DateTime(2026, 11, day, 18),
+        exercice: ex,
+        performance: v,
+        unite: unite);
+
+    test('proximité à la date, record battu, égalité ignorée', () {
+      final m = dayIntensities([
+        p(1, 'Pompes', 20),
+        p(1, 'Pompes', 15),
+        p(1, 'Gainage', 60, unite: 'Sec'),
+        p(3, 'Pompes', 10), // 10 / 20
+        p(3, 'Gainage', 60, unite: 'Sec'), // égalé : 100 %, pas de record
+        p(5, 'pompes ', 25), // record battu (même exercice)
+        p(7, 'Pompes', 20), // 20 / 25 : pas rétroactif pour le 1er
+      ]);
+      final d1 = m[DateTime(2026, 11, 1)]!;
+      expect(d1.sets, 3);
+      expect(d1.pct, 1); // première séance = son propre record
+      expect(d1.records, isEmpty);
+      final d3 = m[DateTime(2026, 11, 3)]!;
+      expect(d3.pct, closeTo(0.75, 1e-9)); // (0,5 + 1) / 2
+      expect(d3.records, isEmpty);
+      final d5 = m[DateTime(2026, 11, 5)]!;
+      expect(d5.pct, 1);
+      expect(d5.records, ['pompes']);
+      expect(m[DateTime(2026, 11, 7)]!.pct, closeTo(0.8, 1e-9));
+      expect(m[DateTime(2026, 11, 1)]!.pct, 1); // inchangé
+      expect(m.containsKey(DateTime(2026, 11, 2)), isFalse);
+    });
+  });
 }

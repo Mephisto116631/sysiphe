@@ -354,6 +354,14 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Calendrier : proximité des records (4/12, v2.30.0)
+
+- [x] Couleur d'un jour = moyenne, sur ses exercices, de « meilleure série du jour ÷ record à cette date » (pas
+      rétroactif) : < 70 %, 70–85 %, 85–95 %, 95 %+ (bleu nuit)
+- [x] Point orange = record battu ce jour-là (record égalé et première séance d'un exercice non comptés)
+- [x] Toucher un jour affiche son détail : séries, % des records, records battus
+- [x] Jours de course : icône conservée, fond orange clair s'il n'y a pas de série
+
 ## Stats : Exercice · Bilan · Suivi du poids (3/12, v2.29.0)
 
 - [x] Comparer et Catégories retirés (catégories rarement renseignées ; variantes de planche déjà dans Exercice → Par
