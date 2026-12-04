@@ -56,8 +56,10 @@ const kHelp = <HelpSection>[
     'Stats : la courbe d\'un exercice (planche : une courbe par variante), le '
         'bilan de la période (ce qui progresse, ce qui recule) et le suivi '
         'du poids.',
-    'Calendrier : tes jours d\'entraînement, plus foncés quand tu en as fait '
-        'beaucoup, et ton temps de récupération. « Repos le plus efficace » : '
+    'Calendrier : chaque jour est coloré selon ta proximité de tes records '
+        'à cette date (meilleure série du jour ÷ record), plus foncé quand tu '
+        'en étais proche. Un point orange marque un record battu. Touche un '
+        'jour pour son détail. Tu y trouves aussi ton temps de récupération. « Repos le plus efficace » : '
         'les jours de repos qui précèdent tes meilleures séances.',
     'Records : ta meilleure série et ta meilleure séance pour chaque exercice.',
     'Stats → Suivi du poids : la courbe de ton poids (chaque changement est gardé), '

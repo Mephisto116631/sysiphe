@@ -21,6 +21,7 @@ class CalendarScreen extends StatefulWidget {
 
 class _CalendarScreenState extends State<CalendarScreen> {
   Map<DateTime, int> _activeDays = {};
+  Map<DateTime, DayIntensity> _intensity = {}; // proximité des records
   Set<DateTime> _runDays = {}; // jours de course (version course)
   List<Perf> _perfs = []; // historique (repos le plus efficace)
   DateTime _focusedDay = DateTime.now();
@@ -71,6 +72,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       if (!mounted) return;
       setState(() {
         _activeDays = days;
+        _intensity = dayIntensities(perfs);
         _runDays = runs;
         _perfs = perfs;
         _loading = false;
@@ -81,16 +83,116 @@ class _CalendarScreenState extends State<CalendarScreen> {
     }
   }
 
-  int _countFor(DateTime day) {
-    final key = DateTime(day.year, day.month, day.day);
-    return _activeDays[key] ?? 0;
+  static DateTime _key(DateTime d) => DateTime(d.year, d.month, d.day);
+
+  /// Couleur d'un jour : proximité de tes records (à cette date).
+  static Color colorForPct(double pct) {
+    if (pct < 0.70) return AppTheme.primaryBlue.withOpacity(0.25);
+    if (pct < 0.85) return AppTheme.primaryBlue.withOpacity(0.55);
+    if (pct < 0.95) return AppTheme.primaryBlue;
+    return kRecordNavy;
   }
 
-  Color _colorFor(int count) {
-    if (count == 0) return Colors.transparent;
-    if (count <= 2) return AppTheme.primaryBlue.withOpacity(0.25);
-    if (count <= 4) return AppTheme.primaryBlue.withOpacity(0.55);
-    return AppTheme.primaryBlue;
+  Widget _dayCell(DateTime day, {bool selected = false, bool today = false}) {
+    final k = _key(day);
+    final info = _intensity[k];
+    final run = _runDays.contains(k);
+    final color = info != null
+        ? colorForPct(info.pct)
+        : run
+            ? Colors.deepOrange.withOpacity(0.15)
+            : Colors.transparent;
+    final dark = info != null && info.pct >= 0.70;
+    final record = info != null && info.records.isNotEmpty;
+    return Container(
+      margin: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: selected
+            ? Border.all(color: AppTheme.textPrimary, width: 2)
+            : today
+                ? Border.all(color: AppTheme.primaryBlue, width: 1.5)
+                : null,
+      ),
+      alignment: Alignment.center,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Text(
+            '${day.day}',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: today ? FontWeight.bold : null,
+              color: dark ? Colors.white : AppTheme.textPrimary,
+            ),
+          ),
+          if (run || record)
+            Positioned(
+              bottom: -10,
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (run)
+                  const Icon(Icons.directions_run,
+                      key: ValueKey('run-day'),
+                      size: 11,
+                      color: Colors.deepOrange),
+                if (record)
+                  Container(
+                    key: const ValueKey('record-day'),
+                    width: 6,
+                    height: 6,
+                    margin: const EdgeInsets.symmetric(horizontal: 1),
+                    decoration: const BoxDecoration(
+                        color: kRecordOrange, shape: BoxShape.circle),
+                  ),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayDetail(DateTime day) {
+    final k = _key(day);
+    final info = _intensity[k];
+    final run = _runDays.contains(k);
+    final date = DateFormat('EEEE d MMMM', 'fr_FR').format(day);
+    final parts = <String>[
+      if (info != null) '${info.sets} série${info.sets > 1 ? 's' : ''}',
+      if (info != null) '${(info.pct * 100).round()} % de tes records',
+      if (run) 'course',
+      if (info == null && !run) 'repos',
+    ];
+    return Card(
+      key: const ValueKey('day-detail'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${date[0].toUpperCase()}${date.substring(1)}',
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            const SizedBox(height: 4),
+            Text(parts.join(' · '),
+                style: const TextStyle(color: AppTheme.textSecondary)),
+            if (info != null && info.records.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Padding(
+                  padding: EdgeInsets.only(top: 5),
+                  child: _Dot(),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                    child: Text(
+                        'Record battu : ${info.records.join(', ')}')),
+              ]),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -153,45 +255,22 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               fontWeight: FontWeight.w600, fontSize: 16),
                         ),
                         calendarBuilders: CalendarBuilders(
-                          defaultBuilder: (ctx, day, focusedDay) {
-                            final count = _countFor(day);
-                            return Container(
-                              margin: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(
-                                color: _colorFor(count),
-                                shape: BoxShape.circle,
-                              ),
-                              alignment: Alignment.center,
-                              child: Stack(
-                                alignment: Alignment.center,
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Text(
-                                    '${day.day}',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: count >= 4
-                                          ? Colors.white
-                                          : AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                  if (_runDays.contains(DateTime(
-                                      day.year, day.month, day.day)))
-                                    const Positioned(
-                                      bottom: -9,
-                                      child: Icon(Icons.directions_run,
-                                          key: ValueKey('run-day'),
-                                          size: 11,
-                                          color: Colors.deepOrange),
-                                    ),
-                                ],
-                              ),
-                            );
-                          },
+                          defaultBuilder: (ctx, day, focusedDay) =>
+                              _dayCell(day),
+                          todayBuilder: (ctx, day, focusedDay) =>
+                              _dayCell(day, today: true),
+                          selectedBuilder: (ctx, day, focusedDay) =>
+                              _dayCell(day,
+                                  selected: true,
+                                  today: isSameDay(day, DateTime.now())),
                         ),
                       ),
                     ),
                   ),
+                  if (_selectedDay != null) ...[
+                    const SizedBox(height: 10),
+                    _dayDetail(_selectedDay!),
+                  ],
                   const SizedBox(height: 16),
 
                   // Légende
@@ -201,23 +280,35 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('Intensité',
+                          Text('Proximité de tes records',
                               style: Theme.of(context).textTheme.titleMedium),
+                          const SizedBox(height: 2),
+                          const Text(
+                              'Meilleure série du jour ÷ record à cette date',
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.textSecondary)),
                           const SizedBox(height: 10),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
-                              _Legend(color: Colors.grey.shade200, label: '0'),
                               _Legend(
-                                  color: AppTheme.primaryBlue.withOpacity(0.25),
-                                  label: '1–2'),
+                                  color: Colors.grey.shade200, label: 'repos'),
+                              _Legend(color: colorForPct(0.5), label: '< 70 %'),
                               _Legend(
-                                  color: AppTheme.primaryBlue.withOpacity(0.55),
-                                  label: '3–4'),
+                                  color: colorForPct(0.75), label: '70–85 %'),
                               _Legend(
-                                  color: AppTheme.primaryBlue, label: '5+'),
+                                  color: colorForPct(0.9), label: '85–95 %'),
+                              _Legend(
+                                  color: colorForPct(1), label: '95 %+'),
                             ],
                           ),
+                          const SizedBox(height: 10),
+                          const Row(children: [
+                            _Dot(),
+                            SizedBox(width: 6),
+                            Text('Record battu'),
+                          ]),
                           if (kCourse) ...[
                             const SizedBox(height: 8),
                             const Row(children: [
@@ -244,6 +335,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
     );
   }
+}
+
+const kRecordNavy = Color(0xFF0D47A1);
+const kRecordOrange = Color(0xFFFF9800);
+
+class _Dot extends StatelessWidget {
+  const _Dot();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(
+            color: kRecordOrange, shape: BoxShape.circle),
+      );
 }
 
 class _Legend extends StatelessWidget {

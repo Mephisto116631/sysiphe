@@ -551,3 +551,57 @@ OptimalRest? optimalRest(Iterable<Perf> perfs, {int minSessions = 2}) {
 /// « 2 j », « 4 j et + ».
 String restDaysLabel(int d) =>
     d >= kRestBucketMax ? '$kRestBucketMax j et +' : '$d j';
+
+/// Un jour du calendrier : séries, proximité des records, records battus.
+class DayIntensity {
+  final int sets;
+
+  /// Moyenne, sur les exercices du jour, de « meilleure série du jour ÷
+  /// record à cette date » (0–1). Pas rétroactif : un record battu plus tard
+  /// ne change pas la couleur des jours passés.
+  final double pct;
+
+  /// Exercices dont le record a été battu ce jour-là (égalé : non compté ;
+  /// première séance d'un exercice : non comptée).
+  final List<String> records;
+
+  const DayIntensity(this.sets, this.pct, this.records);
+}
+
+/// Proximité des records jour par jour (calendrier).
+Map<DateTime, DayIntensity> dayIntensities(Iterable<Perf> perfs) {
+  final byDay = <DateTime, List<Perf>>{};
+  for (final p in perfs) {
+    if (p.exercice.trim().isEmpty) continue;
+    (byDay[_day(p.date)] ??= []).add(p);
+  }
+  final days = byDay.keys.toList()..sort();
+  final record = <String, double>{};
+  final out = <DateTime, DayIntensity>{};
+  for (final d in days) {
+    final list = byDay[d]!;
+    final best = <String, double>{};
+    final names = <String, String>{};
+    for (final p in list) {
+      final k = '${p.exercice.trim().toLowerCase()}|${p.unite}';
+      final v = p.isPlanche && (p.effortPondere ?? 0) > 0
+          ? p.effortPondere!.toDouble()
+          : p.performance;
+      if (v > (best[k] ?? double.negativeInfinity)) best[k] = v;
+      names[k] ??= p.exercice.trim();
+    }
+    final ratios = <double>[];
+    final beaten = <String>[];
+    for (final e in best.entries) {
+      final prev = record[e.key];
+      final top = prev == null || e.value > prev ? e.value : prev;
+      if (top > 0) ratios.add((e.value / top).clamp(0.0, 1.0));
+      if (prev != null && e.value > prev) beaten.add(names[e.key]!);
+      record[e.key] = top;
+    }
+    final pct =
+        ratios.isEmpty ? 0.0 : ratios.reduce((a, b) => a + b) / ratios.length;
+    out[d] = DayIntensity(list.length, pct, beaten);
+  }
+  return out;
+}

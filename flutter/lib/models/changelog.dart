@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.30.0', '4 déc. 2026', 'Un calendrier qui parle de tes records', [
+    '📅 La couleur d\'un jour montre à quel point tu étais proche de tes '
+        'records ce jour-là : meilleure série du jour ÷ record à cette date. '
+        'Un record battu plus tard ne change pas les jours passés.',
+    '🟠 Un point orange marque les jours où tu as battu un record.',
+    '👆 Touche un jour pour voir son détail : séries, % de tes records et '
+        'records battus.',
+  ]),
   ChangelogEntry('2.29.0', '3 déc. 2026', 'Des stats plus claires', [
     '📋 Stats → Bilan : tes séances, séries et exercices de la période, et '
         'ce qui progresse ou recule pour chaque exercice. Touche un exercice '
