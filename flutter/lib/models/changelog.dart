@@ -15,6 +15,12 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.31.0', '9 déc. 2026', 'Le chrono comme le minuteur', [
+    '⏸ Le chrono de la carte d\'exercice se met en pause aussi pendant la '
+        'préparation et le repos entre deux séries.',
+    '⏭ En plein écran, les mêmes gros boutons que le minuteur : Pause, '
+        'Passer (ou Couper pendant la série) et ✕.',
+  ]),
   ChangelogEntry('2.30.2', '4 déc. 2026', 'Ton vrai poids', [
     '⚖️ Plus de poids supposé à 97 kg : un profil sans poids se le voit '
         'demander à l\'ouverture de la Saisie (« Plus tard » possible).',

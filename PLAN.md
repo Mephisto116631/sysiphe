@@ -354,6 +354,13 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Chrono de la carte = boutons du minuteur (9/12, v2.31.0)
+
+- [x] Pause aussi pendant la préparation et le repos de l'enchaînement (`RestTimer.togglePause`, la pause ne compte
+      pas dans le repos mesuré)
+- [x] Plein écran : rangée Pause · Passer/Couper/Arrêter · ✕ (Annuler / Tout arrêter / Arrêter l'enchaînement), comme
+      le minuteur ; toucher l'écran reprend après une pause
+
 ## Poids sans valeur par défaut (4/12, v2.30.2)
 
 - [x] `user_settings.weight` n'a plus de défaut (97) ; points fictifs de 97 kg supprimés du suivi (migration)

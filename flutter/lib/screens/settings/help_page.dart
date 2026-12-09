@@ -29,8 +29,10 @@ const kHelp = <HelpSection>[
     'Choisis un objectif (30 s, 1 min…) et un nombre de séries : le repos puis '
         'la série suivante s\'enchaînent seuls. Le chrono s\'arrête à '
         'l\'objectif (Réglages → Entraînement pour continuer au-delà).',
-    'Pendant une série : ⏸ pour faire une pause. En enchaînement, « Couper » '
-        'termine la série en cours (la suite continue), ✕ arrête tout.',
+    'Pendant la préparation, la série ou le repos : ⏸ pour faire une pause. '
+        'En plein écran, comme le minuteur : Pause · Passer (ou Couper) · ✕. '
+        'En enchaînement, « Couper » termine la série en cours (la suite '
+        'continue), ✕ arrête tout.',
     'Le bouton son passe de voix + bips à bips seuls, puis à muet.',
     'Après chaque série, le repos démarre (bandeau bleu) : −15 / +15 pour '
         'l\'ajuster, Passer pour l\'arrêter. Le vrai temps de repos est noté.',

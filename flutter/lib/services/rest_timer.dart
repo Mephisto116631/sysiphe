@@ -74,8 +74,28 @@ class RestTimer extends ChangeNotifier {
   int _beep = -1;
   int _soundMode = 2; // 0 muet, 1 bips, 2 bips + voix
 
+  DateTime? _pausedAt; // repos en pause
+
   int get seconds => _seconds;
   bool get running => _end != null;
+  bool get paused => _pausedAt != null;
+
+  /// Pause / reprise du repos en cours : le temps de pause ne compte pas.
+  void togglePause() {
+    if (_end == null) return;
+    final now = _nowFn();
+    if (_pausedAt == null) {
+      _pausedAt = now;
+      TimerAlerts.cancelAll();
+    } else {
+      final d = now.difference(_pausedAt!);
+      _end = _end!.add(d);
+      _startedAt = _startedAt?.add(d);
+      _pausedAt = null;
+      tick();
+    }
+    notifyListeners();
+  }
 
   /// Se termine à la fin du repos (écoulé ou passé) ; tout de suite s'il n'y
   /// en a pas. Sert à enchaîner la série suivante du chrono.
@@ -92,7 +112,10 @@ class RestTimer extends ChangeNotifier {
 
   RestTaken _measure() {
     final started = _startedAt ?? _nowFn();
-    final s = _nowFn().difference(started).inSeconds.clamp(0, _planned);
+    final s = (_pausedAt ?? _nowFn())
+        .difference(started)
+        .inSeconds
+        .clamp(0, _planned);
     return RestTaken(s, _planned);
   }
 
@@ -125,6 +148,7 @@ class RestTimer extends ChangeNotifier {
     _end = _startedAt!.add(Duration(seconds: secs));
     _beep = -1;
     _last = null;
+    _pausedAt = null;
     if (_done == null || _done!.isCompleted) _done = Completer<void>();
     _tick?.cancel();
     _tick = Timer.periodic(const Duration(milliseconds: 200), (_) => tick());
@@ -134,7 +158,7 @@ class RestTimer extends ChangeNotifier {
   @visibleForTesting
   void tick() {
     final end = _end;
-    if (end == null) return;
+    if (end == null || _pausedAt != null) return;
     final l = end.difference(_nowFn());
     if (l <= Duration.zero) {
       _finish(RestTaken(_planned, _planned), natural: true);
@@ -167,6 +191,7 @@ class RestTimer extends ChangeNotifier {
     _tick?.cancel();
     if (taken != null) _last = taken;
     _end = null;
+    _pausedAt = null;
     left.value = null;
     reason.value = null;
     // Fin du repos écran éteint : la notification « Repos terminé » reste
@@ -181,13 +206,19 @@ class RestTimer extends ChangeNotifier {
     if (end == null) return;
     _end = end.add(Duration(seconds: seconds));
     _planned = (_planned + seconds).clamp(0, 3600);
+    if (paused) {
+      final l = _end!.difference(_pausedAt!);
+      if (l <= Duration.zero) return stop();
+      left.value = l;
+      return;
+    }
     tick();
   }
 
   /// Écran éteint ou autre appli : notification de fin de repos.
   void onLifecycle(AppLifecycleState state) {
     final end = _end;
-    if (state == AppLifecycleState.paused && end != null) {
+    if (state == AppLifecycleState.paused && end != null && !paused) {
       final l = end.difference(_nowFn());
       if (l > Duration.zero) {
         TimerAlerts.schedule(
