@@ -138,6 +138,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   bool _saving = false;
   bool _overtime = false; // continuer après l'objectif
   DateTime? _pausedAt; // série en pause
+  Duration? _prePausedLeft; // préparation en pause : temps restant
   int _lastSpoken = -1; // dernière annonce (secondes restantes / minutes)
   Route<void>? _fullRoute;
   final _rev = ValueNotifier<int>(0); // redessine la vue plein écran
@@ -166,8 +167,19 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     if (_waitingRest && mounted) setState(() {});
   }
 
+  void _onRestChange() {
+    if (mounted) setState(() {});
+  }
+
   bool get _running => _start != null;
-  bool get _paused => _pausedAt != null;
+  bool get _paused =>
+      _pausedAt != null ||
+      _prePausedLeft != null ||
+      (_waitingRest && (widget.rest?.paused ?? false));
+
+  /// Pause possible : préparation, série, ou repos de l'enchaînement.
+  bool get _canPause =>
+      _running || _counting || (_waitingRest && widget.rest != null);
   bool get _counting => _goAt != null;
 
   @override
@@ -175,6 +187,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.rest?.left.addListener(_onRestTick);
+    widget.rest?.addListener(_onRestChange);
     _load();
   }
 
@@ -183,7 +196,9 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     super.didUpdateWidget(old);
     if (old.rest != widget.rest) {
       old.rest?.left.removeListener(_onRestTick);
+      old.rest?.removeListener(_onRestChange);
       widget.rest?.left.addListener(_onRestTick);
+      widget.rest?.addListener(_onRestChange);
     }
     if (chronoTargetKey(old.exercice) != chronoTargetKey(widget.exercice) &&
         !_running &&
@@ -407,6 +422,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
 
   void _cancel() {
     _tick?.cancel();
+    _prePausedLeft = null;
     _chain = false;
     _cancelAlerts();
     _fx.keepAwake(false);
@@ -420,6 +436,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   void _begin(DateTime at) {
     _tick?.cancel();
     _goAt = null;
+    _prePausedLeft = null;
     _start = at;
     _pausedAt = null;
     _elapsed = _now().difference(at);
@@ -438,10 +455,42 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     });
   }
 
+  /// Préparation : « Passer » lance la série tout de suite.
+  void _skipPre() {
+    if (!_counting) return;
+    _tick?.cancel();
+    HapticFeedback.heavyImpact();
+    _bip(Bip.depart);
+    _say('Partez');
+    _begin(_now());
+  }
+
   /// Pause : le temps s'arrête ; Reprendre repart d'où on en était.
+  /// Marche aussi pendant la préparation et le repos (comme le minuteur).
   void _togglePause() {
+    if (_waitingRest) {
+      widget.rest?.togglePause();
+      _say(widget.rest?.paused ?? false ? 'Pause' : 'Reprise');
+      setState(() {});
+      return;
+    }
+    if (_counting) {
+      if (_prePausedLeft == null) {
+        _tick?.cancel();
+        _prePausedLeft = _goAt!.difference(_now());
+        _say('Pause');
+      } else {
+        _goAt = _now().add(_prePausedLeft!);
+        _prePausedLeft = null;
+        _say('Reprise');
+        _tick = Timer.periodic(
+            const Duration(milliseconds: 100), (_) => _onTick());
+      }
+      setState(() {});
+      return;
+    }
     if (!_running) return;
-    if (_paused) {
+    if (_pausedAt != null) {
       // Le départ recule de la durée de la pause : le temps ne compte pas.
       _start = _start!.add(_now().difference(_pausedAt!));
       _pausedAt = null;
@@ -594,6 +643,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.rest?.left.removeListener(_onRestTick);
+    widget.rest?.removeListener(_onRestChange);
     _tick?.cancel();
     _cancelAlerts();
     if (_running || _counting || _chain) _fx.keepAwake(false);
@@ -620,7 +670,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
           : _fmt(((l.inMilliseconds + 999) ~/ 1000) * 1000, tenths: false);
     }
     if (_counting) {
-      final left = _goAt!.difference(_now());
+      final left = _prePausedLeft ?? _goAt!.difference(_now());
       return '${(left.inMilliseconds / 1000).ceil().clamp(1, 999)}';
     }
     final ms = _elapsed.inMilliseconds;
@@ -638,8 +688,9 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
 
   String? get _hint {
     if (_waitingRest) {
-      return 'Repos · série ${_setIdx + 1}/$_sets ensuite';
+      return '${_paused ? 'En pause · ' : ''}Repos · série ${_setIdx + 1}/$_sets ensuite';
     }
+    if (_counting && _paused) return '${_setTag}En pause';
     if (_counting) {
       return _target > 0
           ? '${_setTag}Mets-toi en position… objectif ${formatDuree(_target)}'
@@ -770,7 +821,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
                   onPressed: _quitChain,
                   icon: const Icon(Icons.close),
                 ),
-              if (_running)
+              if (_canPause)
                 IconButton(
                   key: const ValueKey('chrono-pause'),
                   tooltip: _paused ? 'Reprendre' : 'Pause',
@@ -914,10 +965,10 @@ class _FullView extends StatelessWidget {
               final color = s._color ?? Colors.white;
               final hint = s._hint;
               final progress = s._progress;
-              final touch = s._running
-                  ? s._paused
-                      ? 'Touche l\'écran pour reprendre'
-                      : s._chain
+              final touch = s._paused
+                  ? 'Touche l\'écran pour reprendre'
+                  : s._running
+                      ? s._chain
                           ? 'Touche l\'écran pour couper la série'
                           : 'Touche l\'écran pour arrêter'
                   : s._waitingRest
@@ -927,7 +978,7 @@ class _FullView extends StatelessWidget {
               // sans viser le bouton depuis la position de planche.
               return GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: s._running && s._paused
+                onTap: s._paused
                     ? s._togglePause
                     : s._running || s._waitingRest
                         ? s._press
@@ -991,70 +1042,86 @@ class _FullView extends StatelessWidget {
                               style: const TextStyle(
                                   color: Colors.white54, fontSize: 15)),
                         ),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 72,
-                        child: FilledButton.icon(
-                          onPressed: !s._saving &&
-                                  (s._running || s._counting || s._waitingRest)
-                              ? s._press
-                              : null,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: s._waitingRest
-                                ? Colors.teal
-                                : s._counting
-                                    ? Colors.orange
-                                    : Colors.redAccent,
-                            textStyle: const TextStyle(
-                                fontSize: 24, fontWeight: FontWeight.w700),
-                          ),
-                          icon: Icon(
-                              s._waitingRest
-                                  ? Icons.skip_next
-                                  : s._counting
-                                      ? Icons.close
-                                      : Icons.stop,
-                              size: 32),
-                          label: Text(s._waitingRest
-                              ? 'Passer le repos'
-                              : s._counting
-                                  ? 'Annuler'
-                                  : s._chain
-                                      ? 'Couper la série'
-                                      : 'Arrêter'),
-                        ),
-                      ),
-                      if (s._running)
+                      // Comme le minuteur : Pause · Passer · ■ en bas.
+                      if (s._running || s._counting || s._waitingRest)
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            TextButton.icon(
-                              key: const ValueKey('chrono-full-pause'),
-                              onPressed: s._saving ? null : s._togglePause,
-                              icon: Icon(
-                                  s._paused ? Icons.play_arrow : Icons.pause,
-                                  color: Colors.white70),
-                              label: Text(s._paused ? 'Reprendre' : 'Pause',
-                                  style:
-                                      const TextStyle(color: Colors.white70)),
+                            Expanded(
+                              child: SizedBox(
+                                height: 64,
+                                child: FilledButton.icon(
+                                  key: const ValueKey('chrono-full-pause'),
+                                  style: FilledButton.styleFrom(
+                                      minimumSize: const Size(0, 64),
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: Colors.black87),
+                                  onPressed: s._saving || !s._canPause
+                                      ? null
+                                      : s._togglePause,
+                                  icon: Icon(s._paused
+                                      ? Icons.play_arrow
+                                      : Icons.pause),
+                                  label: Text(
+                                      s._paused ? 'Reprendre' : 'Pause',
+                                      style: const TextStyle(fontSize: 20)),
+                                ),
+                              ),
                             ),
-                            if (s._chain)
-                              TextButton.icon(
+                            const SizedBox(width: 12),
+                            SizedBox(
+                              height: 64,
+                              child: OutlinedButton.icon(
+                                key: const ValueKey('chrono-full-next'),
+                                style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size(0, 64),
+                                    foregroundColor: Colors.white,
+                                    side: const BorderSide(
+                                        color: Colors.white70)),
                                 onPressed: s._saving
                                     ? null
-                                    : () => s._end(stopAll: true),
-                                icon: const Icon(Icons.close,
-                                    color: Colors.white70),
-                                label: const Text('Tout arrêter',
-                                    style: TextStyle(color: Colors.white70)),
+                                    : s._counting
+                                        ? s._skipPre
+                                        : s._press,
+                                icon: Icon(s._running
+                                    ? Icons.stop
+                                    : Icons.skip_next),
+                                label: Text(
+                                    s._running
+                                        ? (s._chain ? 'Couper' : 'Arrêter')
+                                        : 'Passer',
+                                    style: const TextStyle(fontSize: 18)),
                               ),
+                            ),
+                            if (!(s._running && !s._chain)) ...[
+                              const SizedBox(width: 12),
+                              SizedBox(
+                                height: 64,
+                                width: 64,
+                                child: OutlinedButton(
+                                  key: const ValueKey('chrono-full-stop'),
+                                  style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(64, 64),
+                                      padding: EdgeInsets.zero,
+                                      foregroundColor: Colors.white,
+                                      side: const BorderSide(
+                                          color: Colors.white70)),
+                                  onPressed: s._saving
+                                      ? null
+                                      : s._running
+                                          ? () => s._end(stopAll: true)
+                                          : s._waitingRest
+                                              ? s._quitChain
+                                              : s._cancel,
+                                  child: Icon(Icons.close,
+                                      semanticLabel: s._running
+                                          ? 'Tout arrêter'
+                                          : s._waitingRest
+                                              ? 'Arrêter l\'enchaînement'
+                                              : 'Annuler'),
+                                ),
+                              ),
+                            ],
                           ],
-                        ),
-                      if (s._waitingRest)
-                        TextButton(
-                          onPressed: s._quitChain,
-                          child: const Text('Arrêter l\'enchaînement',
-                              style: TextStyle(color: Colors.white70)),
                         ),
                     ],
                   ),
