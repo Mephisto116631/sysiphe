@@ -356,6 +356,9 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 
 ## Chrono de la carte = boutons du minuteur (9/12, v2.31.0)
 
+- [x] v2.31.1 : en enchaînement, pas de préparation après le repos (le repos en tient lieu) ; elle reste si aucun repos
+      n'a eu lieu
+
 - [x] Pause aussi pendant la préparation et le repos de l'enchaînement (`RestTimer.togglePause`, la pause ne compte
       pas dans le repos mesuré)
 - [x] Plein écran : rangée Pause · Passer/Couper/Arrêter · ✕ (Annuler / Tout arrêter / Arrêter l'enchaînement), comme

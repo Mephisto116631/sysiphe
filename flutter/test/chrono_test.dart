@@ -342,6 +342,56 @@ void main() {
   });
 
   group('enchaînement', () {
+    testWidgets('après le repos, pas de nouvelle préparation', (t) async {
+      var now = DateTime(2026, 12, 10, 10);
+      SharedPreferences.setMockInitialValues(
+          {kChronoPreKey: 10, chronoSetsKey('Planche'): 2});
+      final rest = RestTimer(now: () => now);
+      rest.setSeconds(60);
+      await t.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Chrono(
+              now: () => now,
+              exercice: 'Planche',
+              fx: fx,
+              rest: rest,
+              onStop: (_) {},
+              onChainStop: (sec) async {
+                rest.start();
+                return true;
+              },
+            ),
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      Future<void> wait(int sec) async {
+        now = now.add(Duration(seconds: sec));
+        rest.tick();
+        await t.pump(const Duration(milliseconds: 100));
+      }
+
+      await t.tap(find.text('Démarrer'));
+      await t.pump();
+      expect(find.text('Annuler'), findsOneWidget); // 1re série : préparation
+      await wait(11);
+      await wait(20);
+      await t.tap(find.text('Couper'));
+      await t.pump();
+      await t.pump();
+      await wait(61); // fin du repos
+      await t.pump();
+      expect(find.text('Couper'), findsOneWidget); // série 2 lancée direct
+      expect(find.text('Annuler'), findsNothing);
+      await t.tap(find.text('Couper'));
+      await t.pump();
+      await t.pump();
+      rest.dispose();
+      await t.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('pause pendant le repos : la série suivante attend',
         (t) async {
       var now = DateTime(2026, 12, 9, 10);

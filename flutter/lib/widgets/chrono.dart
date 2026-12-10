@@ -84,7 +84,8 @@ String formatDuree(int s) =>
 ///
 /// **Enchaînement** ([onChainStop] fourni) : « Séries : 3 » → à chaque arrêt
 /// la série est enregistrée tout de suite, le repos de la Saisie ([rest])
-/// démarre, puis la série suivante se relance seule (avec la préparation).
+/// démarre, puis la série suivante se relance seule, sans préparation (le
+/// repos en tient lieu).
 /// En plein écran, toucher n'importe où arrête la série (ou passe le repos).
 ///
 /// Basé sur l'horloge (pas sur un compteur) : reste juste même si l'app passe
@@ -367,12 +368,14 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     _startSet();
   }
 
-  void _startSet() {
+  /// [afterRest] : le repos de l'enchaînement sert de préparation, la
+  /// série repart tout de suite (sinon le temps de pause s'allonge).
+  void _startSet({bool afterRest = false}) {
     _reached = false;
     _lastSpoken = -1;
     _fx.keepAwake(true);
     if (_chain) _say('Série $_setIdx sur $_sets');
-    _pre == 0 ? _begin(_now()) : _countdown();
+    _pre == 0 || afterRest ? _begin(_now()) : _countdown();
     if (_fullPref) _openFull();
   }
 
@@ -598,6 +601,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
       return;
     }
     _say('Repos');
+    final hadRest = widget.rest?.running ?? false;
     await (widget.rest?.waitDone() ?? Future<void>.value());
     if (!mounted || !_chain) return;
     setState(() {
@@ -605,7 +609,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
       _setIdx++;
       _elapsed = Duration.zero;
     });
-    _startSet();
+    _startSet(afterRest: hadRest);
   }
 
   void _reset() => setState(() {

@@ -15,6 +15,10 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.31.1', '10 déc. 2026', 'Enchaînement sans attente', [
+    '⏱ Entre deux séries enchaînées, plus de temps de préparation après le '
+        'repos : la série suivante démarre dès la fin du repos.',
+  ]),
   ChangelogEntry('2.31.0', '9 déc. 2026', 'Le chrono comme le minuteur', [
     '⏸ Le chrono de la carte d\'exercice se met en pause aussi pendant la '
         'préparation et le repos entre deux séries.',
