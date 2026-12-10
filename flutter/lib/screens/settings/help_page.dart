@@ -27,7 +27,8 @@ const kHelp = <HelpSection>[
     'Pour un exercice en secondes (gainage, planche…), lance le chrono : il '
         'remplit la valeur tout seul quand tu l\'arrêtes.',
     'Choisis un objectif (30 s, 1 min…) et un nombre de séries : le repos puis '
-        'la série suivante s\'enchaînent seuls. Le chrono s\'arrête à '
+        'la série suivante s\'enchaînent seuls, sans nouvelle préparation : le '
+        'repos en tient lieu. Le chrono s\'arrête à '
         'l\'objectif (Réglages → Entraînement pour continuer au-delà).',
     'Pendant la préparation, la série ou le repos : ⏸ pour faire une pause. '
         'En plein écran, comme le minuteur : Pause · Passer (ou Couper) · ✕. '
