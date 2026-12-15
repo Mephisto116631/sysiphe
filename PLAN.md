@@ -354,6 +354,14 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Repos Auto : fréquence au record (15/12, v2.32.0)
+
+- [x] Record de référence = meilleur des 90 derniers jours (intensité, données, fréquence) — réglable (0 = tout)
+- [x] Fréquence : sur les 10 dernières séances de l'exercice (hors aujourd'hui, min. 5), séance « au record » si sa
+      meilleure série ≥ 95 % du record à cette date (pas rétroactif) ; part ≥ 40 / 60 / 80 % → repos −15 / −25 / −35 %
+      (arrondi à 5 s, jamais sous le minimum) ; pas de réduction après une série coupée
+- [x] Raison affichée sous le repos ; réglages dans Admin → Repos conseillé (app_config.rest_advice, sans migration)
+
 ## Chrono de la carte = boutons du minuteur (9/12, v2.31.0)
 
 - [x] v2.31.1 : en enchaînement, pas de préparation après le repos (le repos en tient lieu) ; elle reste si aucun repos

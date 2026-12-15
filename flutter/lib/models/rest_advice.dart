@@ -15,6 +15,23 @@ class RestAdviceConfig {
   /// pour utiliser tes données, et par tranche de repos.
   final int minPairs, minPerBucket;
 
+  /// Record de référence : meilleur des [recordDays] derniers jours (0 =
+  /// de tous les temps). Un vieux record (avant une pause) ne fait plus
+  /// paraître légères les séries d'aujourd'hui.
+  final int recordDays;
+
+  /// Fréquence au record : une séance est « au record » si sa meilleure
+  /// série atteint [freqThreshold] du record à cette date.
+  final double freqThreshold;
+
+  /// Séances regardées (les plus récentes, hors aujourd'hui) et minimum
+  /// pour appliquer la réduction.
+  final int freqSessions, freqMinSessions;
+
+  /// Part des séances au record → réduction du repos, de la plus forte à la
+  /// plus faible.
+  final List<(double, double)> freqSteps;
+
   const RestAdviceConfig({
     this.table = const [(0.90, 180), (0.75, 120), (0.60, 90), (0.0, 60)],
     this.retention = 0.90,
@@ -22,7 +39,22 @@ class RestAdviceConfig {
     this.maxS = 300,
     this.minPairs = 10,
     this.minPerBucket = 3,
+    this.recordDays = 90,
+    this.freqThreshold = 0.95,
+    this.freqSessions = 10,
+    this.freqMinSessions = 5,
+    this.freqSteps = const [(0.80, 0.35), (0.60, 0.25), (0.40, 0.15)],
   });
+
+  /// Réduction du repos pour [atRecord] séances au record sur [sessions].
+  double reductionFor(int atRecord, int sessions) {
+    if (sessions < freqMinSessions || sessions == 0) return 0;
+    final share = atRecord / sessions;
+    for (final (min, r) in freqSteps) {
+      if (share >= min - 1e-9) return r;
+    }
+    return 0;
+  }
 
   /// Intensité d'une série coupée avant l'objectif (au moins).
   static const cutIntensity = 0.90;
@@ -39,6 +71,14 @@ class RestAdviceConfig {
         'max_s': maxS,
         'min_paires': minPairs,
         'min_par_tranche': minPerBucket,
+        'record_jours': recordDays,
+        'frequence_pct': (freqThreshold * 100).round(),
+        'frequence_seances': freqSessions,
+        'frequence_min': freqMinSessions,
+        'reductions': [
+          for (final (p, r) in freqSteps)
+            {'part_pct': (p * 100).round(), 'reduction_pct': (r * 100).round()}
+        ],
       };
 
   /// Lecture tolérante : ce qui manque ou est invalide garde sa valeur par
@@ -63,6 +103,17 @@ class RestAdviceConfig {
     }
     final minS = (i('min_s') ?? d.minS).clamp(0, 900);
     final maxS = (i('max_s') ?? d.maxS).clamp(minS, 1800);
+    var steps = d.freqSteps;
+    final rr = j['reductions'];
+    if (rr is List) {
+      steps = <(double, double)>[
+        for (final e in rr)
+          if (e is Map && e['part_pct'] is num && e['reduction_pct'] is num)
+            (((e['part_pct'] as num).toDouble() / 100).clamp(0.0, 1.0),
+                ((e['reduction_pct'] as num).toDouble() / 100).clamp(0.0, 0.9))
+      ]..sort((a, b) => b.$1.compareTo(a.$1));
+    }
+    final sessions = (i('frequence_seances') ?? d.freqSessions).clamp(1, 100);
     return RestAdviceConfig(
       table: table,
       retention: ((i('retention_pct') ?? 90) / 100).clamp(0.5, 1.0),
@@ -70,6 +121,13 @@ class RestAdviceConfig {
       maxS: maxS,
       minPairs: (i('min_paires') ?? d.minPairs).clamp(1, 1000),
       minPerBucket: (i('min_par_tranche') ?? d.minPerBucket).clamp(1, 100),
+      recordDays: (i('record_jours') ?? d.recordDays).clamp(0, 3650),
+      freqThreshold:
+          ((i('frequence_pct') ?? 95) / 100).clamp(0.5, 1.0).toDouble(),
+      freqSessions: sessions,
+      freqMinSessions:
+          (i('frequence_min') ?? d.freqMinSessions).clamp(1, sessions),
+      freqSteps: steps,
     );
   }
 
@@ -89,11 +147,24 @@ class RestAdvice {
   final int seconds;
   final double intensity; // part du record (0..1+)
   final bool fromData; // tes données, sinon la table
-  const RestAdvice(this.seconds, this.intensity, this.fromData);
 
-  /// « série à 92 % de ton record (tes données) ».
-  String get reason => 'série à ${(intensity * 100).round()} % de ton record '
-      '(${fromData ? 'tes données' : 'table'})';
+  /// Fréquence au record : séances au record / séances regardées, et la
+  /// réduction appliquée (0 : aucune).
+  final int atRecord, sessions;
+  final double reduction;
+
+  const RestAdvice(this.seconds, this.intensity, this.fromData,
+      {this.atRecord = 0, this.sessions = 0, this.reduction = 0});
+
+  /// « série à 92 % de ton record (tes données) », puis la réduction :
+  /// « · record atteint 7 séances sur 10 → repos −25 % ».
+  String get reason {
+    final base = 'série à ${(intensity * 100).round()} % de ton record '
+        '(${fromData ? 'tes données' : 'table'})';
+    if (reduction <= 0) return base;
+    return '$base · record atteint $atRecord séance${atRecord > 1 ? 's' : ''} '
+        'sur $sessions → repos −${(reduction * 100).round()} %';
+  }
 }
 
 /// Valeur comparable d'une série : effort pour la planche, sinon la valeur
@@ -107,19 +178,35 @@ DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 /// Repos conseillé après la série [done], d'après l'historique [history]
 /// (séries du profil, [done] comprise ou non).
 ///
-/// 1. Intensité = valeur de la série ÷ record de l'exercice ; série coupée
-///    avant l'objectif ([cut]) : au moins 90 %.
+/// 1. Intensité = valeur de la série ÷ record de l'exercice (meilleur des
+///    [RestAdviceConfig.recordDays] derniers jours) ; série coupée avant
+///    l'objectif ([cut]) : au moins 90 %.
 /// 2. Table : palier de l'intensité → repos.
 /// 3. Tes données : paires de séries consécutives (même exercice, même
 ///    jour, repos enregistré). Pour le palier de la série, la plus courte
 ///    tranche de repos (30 s) où tu gardes en moyenne au moins
 ///    [RestAdviceConfig.retention] de la série précédente.
+/// 4. Fréquence au record : sur tes 10 dernières séances de l'exercice
+///    (hors aujourd'hui), part de celles dont la meilleure série atteint
+///    95 % du record à cette date → repos réduit (−15 / −25 / −35 %).
+///    Pas de réduction après une série coupée.
 RestAdvice adviseRest(Perf done, Iterable<Perf> history,
     {RestAdviceConfig cfg = const RestAdviceConfig(), bool cut = false}) {
   final ex = _key(done.exercice);
-  final same = [
+  final today = _day(done.date);
+  final from = cfg.recordDays > 0
+      ? today.subtract(Duration(days: cfg.recordDays))
+      : DateTime(0);
+  final all = [
     for (final p in history)
-      if (_key(p.exercice) == ex && p.unite == done.unite) p
+      if (_key(p.exercice) == ex &&
+          p.unite == done.unite &&
+          !_day(p.date).isAfter(today))
+        p
+  ];
+  final same = [
+    for (final p in all)
+      if (!_day(p.date).isBefore(from)) p
   ];
   var record = seriesValue(done);
   for (final p in same) {
@@ -160,14 +247,62 @@ RestAdvice adviseRest(Perf done, Iterable<Perf> history,
       buckets[b] = (s.$1 + kept, s.$2 + 1);
     }
   }
+  var seconds = tableS;
+  var fromData = false;
   if (pairs >= cfg.minPairs) {
     final ok = (buckets.keys.toList()..sort()).where((b) {
       final s = buckets[b]!;
       return s.$2 >= cfg.minPerBucket && s.$1 / s.$2 >= cfg.retention;
     });
     if (ok.isNotEmpty) {
-      return RestAdvice(cfg.clampS(ok.first), intensity, true);
+      seconds = cfg.clampS(ok.first);
+      fromData = true;
     }
   }
-  return RestAdvice(tableS, intensity, false);
+
+  final (atRecord, sessions) = recordFrequency(all, today, cfg);
+  final reduction = cut ? 0.0 : cfg.reductionFor(atRecord, sessions);
+  if (reduction > 0) {
+    // Arrondi à 5 s, jamais sous le repos minimum.
+    final r = (seconds * (1 - reduction) / 5).round() * 5;
+    seconds = cfg.clampS(r);
+  }
+  return RestAdvice(seconds, intensity, fromData,
+      atRecord: atRecord, sessions: sessions, reduction: reduction);
+}
+
+/// Séances au record parmi les [RestAdviceConfig.freqSessions] dernières
+/// séances de l'exercice avant [today] : meilleure série du jour ≥
+/// [RestAdviceConfig.freqThreshold] × record à cette date (meilleur des
+/// [RestAdviceConfig.recordDays] jours précédents, jour compris ; pas
+/// rétroactif). Retourne (au record, séances regardées).
+(int, int) recordFrequency(
+    Iterable<Perf> sets, DateTime today, RestAdviceConfig cfg) {
+  final best = <DateTime, double>{};
+  for (final p in sets) {
+    final d = _day(p.date);
+    final v = seriesValue(p);
+    if (v > (best[d] ?? 0)) best[d] = v;
+  }
+  final days = best.keys.toList()..sort();
+  final past = [
+    for (final d in days)
+      if (d.isBefore(today)) d
+  ];
+  final look = past.length > cfg.freqSessions
+      ? past.sublist(past.length - cfg.freqSessions)
+      : past;
+  var at = 0;
+  for (final d in look) {
+    final from = cfg.recordDays > 0
+        ? d.subtract(Duration(days: cfg.recordDays))
+        : DateTime(0);
+    var rec = 0.0;
+    for (final e in days) {
+      if (e.isAfter(d)) break;
+      if (!e.isBefore(from) && best[e]! > rec) rec = best[e]!;
+    }
+    if (rec > 0 && best[d]! >= cfg.freqThreshold * rec - 1e-9) at++;
+  }
+  return (at, look.length);
 }
