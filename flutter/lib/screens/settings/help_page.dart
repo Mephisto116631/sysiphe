@@ -38,8 +38,13 @@ const kHelp = <HelpSection>[
     'Après chaque série, le repos démarre (bandeau bleu) : −15 / +15 pour '
         'l\'ajuster, Passer pour l\'arrêter. Le vrai temps de repos est noté.',
     'Repos « Auto » : la durée se règle après chaque série selon son '
-        'intensité (série ÷ ton record), puis selon tes propres séries : le '
-        'repos le plus court qui te fait garder au moins 90 % de la série.',
+        'intensité (série ÷ ton record des 3 derniers mois), puis selon tes '
+        'propres séries : le repos le plus court qui te fait garder au moins '
+        '90 % de la série.',
+    'Si tu atteins souvent ton record (au moins 95 %) sur tes 10 dernières '
+        'séances de l\'exercice, le repos Auto raccourcit : −15 % dès 4 '
+        'séances sur 10, −25 % dès 6, −35 % dès 8. Un nouveau record le '
+        'rallonge, le temps que ce niveau devienne facile.',
     'Minuteur (icône chrono en haut de la Saisie) : HIIT, Tabata ou tes '
         'propres durées. À la fin (ou si tu arrêtes), enregistre la séance : '
         'une série par cycle, en Cardio, avec le repos choisi et le repos pris.',

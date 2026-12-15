@@ -27,9 +27,28 @@ class _AdminRestPageState extends State<AdminRestPage> {
   final _max = TextEditingController();
   final _pairs = TextEditingController();
   final _bucket = TextEditingController();
+  final _recDays = TextEditingController();
+  final _freqPct = TextEditingController();
+  final _freqN = TextEditingController();
+  final _freqMin = TextEditingController();
+  final _share = List.generate(3, (_) => TextEditingController());
+  final _cut = List.generate(3, (_) => TextEditingController());
 
-  List<TextEditingController> get _all =>
-      [..._pct, ..._sec, _ret, _min, _max, _pairs, _bucket];
+  List<TextEditingController> get _all => [
+        ..._pct,
+        ..._sec,
+        _ret,
+        _min,
+        _max,
+        _pairs,
+        _bucket,
+        _recDays,
+        _freqPct,
+        _freqN,
+        _freqMin,
+        ..._share,
+        ..._cut,
+      ];
 
   @override
   void initState() {
@@ -57,6 +76,16 @@ class _AdminRestPageState extends State<AdminRestPage> {
     _max.text = '${c.maxS}';
     _pairs.text = '${c.minPairs}';
     _bucket.text = '${c.minPerBucket}';
+    _recDays.text = '${c.recordDays}';
+    _freqPct.text = '${(c.freqThreshold * 100).round()}';
+    _freqN.text = '${c.freqSessions}';
+    _freqMin.text = '${c.freqMinSessions}';
+    // Toujours 3 paliers à l'écran ; un palier vide = 0 % de réduction.
+    for (var k = 0; k < 3; k++) {
+      final st = k < c.freqSteps.length ? c.freqSteps[k] : (1.0, 0.0);
+      _share[k].text = '${(st.$1 * 100).round()}';
+      _cut[k].text = '${(st.$2 * 100).round()}';
+    }
     setState(() => _loading = false);
   }
 
@@ -84,6 +113,13 @@ class _AdminRestPageState extends State<AdminRestPage> {
           error: true);
       return;
     }
+    final share = [for (final c in _share) _n(c)!];
+    if (!(share[0] > share[1] && share[1] > share[2] && share[2] > 0)) {
+      showSnack(context,
+          'Les parts de séances au record doivent décroître (ex. 80 > 60 > 40)',
+          error: true);
+      return;
+    }
     final c = RestAdviceConfig.fromJson({
       'paliers': [
         for (var k = 0; k < 3; k++) {'pct': pct[k], 'repos_s': sec[k]},
@@ -94,6 +130,14 @@ class _AdminRestPageState extends State<AdminRestPage> {
       'max_s': _n(_max),
       'min_paires': _n(_pairs),
       'min_par_tranche': _n(_bucket),
+      'record_jours': _n(_recDays),
+      'frequence_pct': _n(_freqPct),
+      'frequence_seances': _n(_freqN),
+      'frequence_min': _n(_freqMin),
+      'reductions': [
+        for (var k = 0; k < 3; k++)
+          {'part_pct': share[k], 'reduction_pct': _n(_cut[k])},
+      ],
     });
     setState(() => _saving = true);
     try {
@@ -129,7 +173,8 @@ class _AdminRestPageState extends State<AdminRestPage> {
               children: [
                 Text(
                     'Réglages communs à tous les profils. Intensité d\'une '
-                    'série = la série ÷ le record de l\'exercice.',
+                    'série = la série ÷ le record de l\'exercice sur les '
+                    'derniers jours choisis ci-dessous.',
                     style: theme.textTheme.bodySmall),
                 const SizedBox(height: 12),
                 Text('Table de départ', style: theme.textTheme.titleMedium),
@@ -162,6 +207,44 @@ class _AdminRestPageState extends State<AdminRestPage> {
                   const SizedBox(width: 12),
                   Expanded(child: _field(_bucket, 'Paires min. / tranche', '')),
                 ]),
+                const SizedBox(height: 12),
+                Text('Fréquence au record',
+                    style: theme.textTheme.titleMedium),
+                const SizedBox(height: 4),
+                Text(
+                    'Si tes dernières séances atteignent souvent ton record, '
+                    'le repos est réduit (jamais après une série coupée).',
+                    style: theme.textTheme.bodySmall),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(
+                      child: _field(_recDays, 'Record sur (0 = tout)', 'j',
+                          key: const ValueKey('rest-record-days'))),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: _field(_freqPct, 'Au record dès', '%',
+                          key: const ValueKey('rest-freq-pct'))),
+                ]),
+                const SizedBox(height: 8),
+                Row(children: [
+                  Expanded(child: _field(_freqN, 'Séances regardées', '')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _field(_freqMin, 'Séances min.', '')),
+                ]),
+                const SizedBox(height: 8),
+                for (var k = 0; k < 3; k++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(children: [
+                      Expanded(
+                          child: _field(_share[k], 'Au record dans ≥', '%',
+                              key: ValueKey('rest-share-$k'))),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: _field(_cut[k], 'Repos réduit de', '%',
+                              key: ValueKey('rest-cut-$k'))),
+                    ]),
+                  ),
                 const SizedBox(height: 12),
                 Text('Limites', style: theme.textTheme.titleMedium),
                 const SizedBox(height: 8),

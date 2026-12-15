@@ -15,6 +15,15 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.32.0', '15 déc. 2026', 'Un repos Auto qui suit tes progrès', [
+    '⏱ Tu atteins souvent ton record sur un exercice ? Le repos Auto '
+        'raccourcit : −15 % dès 4 de tes 10 dernières séances au record, '
+        '−25 % dès 6, −35 % dès 8. Battre ton record le rallonge à nouveau.',
+    '📅 Ton record se compte sur les 3 derniers mois : un vieux record '
+        '(avant une pause) ne fait plus paraître tes séries trop légères.',
+    '💬 Le bandeau de repos indique la réduction, ex. « record atteint 7 '
+        'séances sur 10 → repos −25 % ».',
+  ]),
   ChangelogEntry('2.31.1', '10 déc. 2026', 'Enchaînement sans attente', [
     '⏱ Entre deux séries enchaînées, plus de temps de préparation après le '
         'repos : la série suivante démarre dès la fin du repos.',
