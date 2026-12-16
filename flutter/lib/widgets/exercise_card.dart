@@ -101,7 +101,12 @@ class _ExerciseCardState extends State<ExerciseCard> {
   String? _lestHint;
   bool _showOptions = false;
   bool _saving = false;
-  String? _error;
+  String? _error, _lestError;
+
+  /// Champ poids : charge soulevée en salle (obligatoire), lest optionnel
+  /// pour les reps si activé dans les Réglages.
+  bool get _withLest =>
+      _unite == 'Kg' || (_unite == 'Reps' && widget.enableCharges);
 
   @override
   void initState() {
@@ -118,6 +123,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
         _ecartement = p.ecartement;
       }
       if (p.charge > 0) _lestHint = _fmt(p.charge); // exemple, pas une saisie
+      // Salle : la charge de la dernière fois est reprise (modifiable).
+      if (_unite == 'Kg' && p.charge > 0) _lest.text = _fmt(p.charge);
     }
     _showOptions = widget.kind == CardKind.assist;
   }
@@ -145,7 +152,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
       _showingExisting = true;
     } else if (_showingExisting) {
       _value.clear();
-      _lest.clear();
+      // Salle : la charge reste pour la série suivante.
+      if (_unite != 'Kg') _lest.clear();
       _showingExisting = false;
     }
   }
@@ -173,6 +181,17 @@ class _ExerciseCardState extends State<ExerciseCard> {
     return 'ex. ${_fmt(t.seriesFor(_serie).performance)}';
   }
 
+  /// Enregistrement automatique 1 s après la dernière frappe, une fois la
+  /// saisie complète (valeur et, en salle, charge).
+  void _scheduleAuto() {
+    _auto?.cancel();
+    if (_value.text.trim().isEmpty) return;
+    if (_unite == 'Kg' && _lest.text.trim().isEmpty) return;
+    _auto = Timer(kAutoSaveDelay, () {
+      if (mounted) _save();
+    });
+  }
+
   /// Enregistre la série ; true si réussi (enchaînement du chrono).
   Future<bool> _save() async {
     _auto?.cancel();
@@ -184,8 +203,17 @@ class _ExerciseCardState extends State<ExerciseCard> {
       }
       return false;
     }
+    final lest = _withLest
+        ? (double.tryParse(_lest.text.trim().replaceAll(',', '.')) ?? 0)
+        : 0.0;
+    if (_unite == 'Kg' && lest <= 0) {
+      setState(() => _lestError = 'Requis');
+      return false;
+    }
     final existing = _existing;
-    if (existing != null && v == existing.performance) {
+    if (existing != null &&
+        v == existing.performance &&
+        (!_withLest || lest == existing.charge)) {
       // Série déjà faite, inchangée : rien à enregistrer.
       _setSerie(widget.done + 1);
       return true;
@@ -193,15 +221,14 @@ class _ExerciseCardState extends State<ExerciseCard> {
     setState(() {
       _saving = true;
       _error = null;
+      _lestError = null;
     });
     final ok = await widget.onSave(CardEntry(
       existingId: existing?.id,
       value: v,
       serie: _serie,
       unite: _unite,
-      lest: _unite == 'Reps' && widget.enableCharges
-          ? (double.tryParse(_lest.text.trim().replaceAll(',', '.')) ?? 0)
-          : 0,
+      lest: lest,
       variante: _variante,
       forme: _forme,
       elastique: _elastique,
@@ -240,7 +267,7 @@ class _ExerciseCardState extends State<ExerciseCard> {
   @override
   Widget build(BuildContext context) {
     final label =
-        switch (_unite) { 'Sec' => 'Temps (s)', 'Kg' => 'Kg', _ => 'Reps' };
+        switch (_unite) { 'Sec' => 'Temps (s)', _ => 'Reps' };
     final k = widget.kind;
     return Card(
       child: Padding(
@@ -319,21 +346,18 @@ class _ExerciseCardState extends State<ExerciseCard> {
                       helperStyle: const TextStyle(fontSize: 10),
                     ),
                     onChanged: (_) {
-                      _auto?.cancel();
                       if (_error != null) setState(() => _error = null);
-                      if (_value.text.trim().isEmpty) return;
-                      _auto = Timer(kAutoSaveDelay, () {
-                        if (mounted) _save();
-                      });
+                      _scheduleAuto();
                     },
                     onSubmitted: (_) => _save(),
                   ),
                 ),
-                if (_unite == 'Reps' && widget.enableCharges) ...[
+                if (_withLest) ...[
                   const SizedBox(width: 10),
                   SizedBox(
                     width: 110,
                     child: TextField(
+                      key: const ValueKey('card-lest'),
                       controller: _lest,
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
@@ -341,9 +365,16 @@ class _ExerciseCardState extends State<ExerciseCard> {
                         FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))
                       ],
                       decoration: InputDecoration(
-                          labelText: 'Lest (kg)',
+                          labelText: _unite == 'Kg' ? 'Charge (kg)' : 'Lest (kg)',
+                          errorText: _lestError,
                           hintText:
                               _lestHint == null ? null : 'ex. $_lestHint'),
+                      onChanged: (_) {
+                        if (_lestError != null) {
+                          setState(() => _lestError = null);
+                        }
+                        _scheduleAuto();
+                      },
                     ),
                   ),
                 ],

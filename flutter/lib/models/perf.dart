@@ -10,8 +10,10 @@ class Perf {
   final String forme;
   final int serie;
   // Schéma partagé avec l'app Streamlit (supabase_io.py / ui_saisie.py) :
-  //   performance = valeur de la série (secondes, reps ou kg selon `unite`)
-  //   charge      = lest externe en kg (tractions lestées…), 0 sinon
+  //   performance = valeur de la série : secondes (Sec) ou répétitions
+  //                 (Reps, et Kg depuis la 2.38.0)
+  //   charge      = poids en kg : lest externe pour Reps (tractions
+  //                 lestées…), charge soulevée pour Kg (salle), 0 sinon
   final double performance;
   final double charge;
   final String unite; // "Sec" | "Reps" | "Kg"
@@ -127,6 +129,10 @@ class Perf {
 
   String get displayValue {
     if (unite == 'Sec') return '${performance.toStringAsFixed(0)}s';
+    if (isGym) {
+      final reps = _fmt(performance);
+      return charge > 0 ? '$reps × ${_fmt(charge)} kg' : '$reps reps';
+    }
     final v = performance % 1 == 0
         ? '${performance.toInt()} $unite'
         : '${performance.toStringAsFixed(1)} $unite';
@@ -135,6 +141,17 @@ class Perf {
 
   static String _fmt(double x) =>
       x % 1 == 0 ? x.toInt().toString() : x.toStringAsFixed(1);
+
+  /// Exercice de salle (unité « Kg ») : répétitions × charge soulevée.
+  bool get isGym => unite == 'Kg';
+
+  /// Tonnage de la série : répétitions × kg (lest ou charge), sinon la
+  /// valeur brute (série sans poids).
+  double get tonnage => charge > 0 ? performance * charge : performance;
+
+  /// Valeur d'une série pour les records : la charge soulevée pour un
+  /// exercice de salle, sinon la valeur (reps ou secondes).
+  double get recordValue => isGym ? charge : performance;
 
   /// Même règle que l'app Streamlit : la planche est identifiée par son nom.
   bool get isPlanche => isPlancheName(exercice);
@@ -293,12 +310,17 @@ int calculerEffort({
 // ─── Records ────────────────────────────────────────────────────────────────
 
 /// Planche : le record est l'effort pondéré le plus élevé (comme l'onglet
-/// Records du web), puis le temps. Autres exercices : la valeur la plus
+/// Records du web), puis le temps. Exercices de salle : la charge la plus
+/// lourde, puis le plus de reps. Autres exercices : la valeur la plus
 /// haute, puis le lest le plus lourd.
 bool isBetterRecord(Perf a, Perf b) {
   if (a.isPlanche) {
     final ea = a.effortPondere ?? 0, eb = b.effortPondere ?? 0;
     if (ea != eb) return ea > eb;
+    return a.performance > b.performance;
+  }
+  if (a.isGym) {
+    if (a.charge != b.charge) return a.charge > b.charge;
     return a.performance > b.performance;
   }
   if (a.performance != b.performance) return a.performance > b.performance;

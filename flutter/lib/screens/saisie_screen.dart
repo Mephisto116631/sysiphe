@@ -278,9 +278,17 @@ class _SaisieScreenState extends State<SaisieScreen>
         ? null
         : _todayPerfs.where((p) => p.id == e.existingId).firstOrNull;
     if (existing != null) {
+      // Poids affiché dans la carte (charge en salle, lest) : corrigé aussi.
+      final withLest = _lestShown(e.unite);
       try {
-        await SupabaseService.instance.perfs.updatePerfValue(existing.id!, e.value,
-            effortPondere: _effortWith(existing, e.value));
+        await SupabaseService.instance.perfs.updatePerf(existing.id!, {
+          'performance': e.value,
+          if (withLest) 'charge': e.lest,
+          if (_effortWith(existing, e.value,
+                  lest: withLest ? e.lest : null)
+              case final effort?)
+            'effort_pondere': effort,
+        });
         await _loadTodayPerfs();
         unawaited(_loadHistory());
         _snack('$ex · série ${existing.serie} corrigée ✓');
@@ -297,7 +305,10 @@ class _SaisieScreenState extends State<SaisieScreen>
         _exerciceMeta[ex]?.$2 ??
         (e.unite == 'Sec' ? 'Force Iso' : 'Musculation');
     final ins = _usesPoints(ex) ? null : _insight(ex);
-    final newPr = ins != null && ins.prSerie > 0 && e.value > ins.prSerie;
+    // Salle : le record en série est la charge la plus lourde.
+    final gym = e.unite == 'Kg';
+    final top = gym ? e.lest : e.value;
+    final newPr = ins != null && ins.prSerie > 0 && top > ins.prSerie;
     try {
       final serie = (await _freeSeries(ex, e.serie, 1)).single;
       final done = _makePerf(
@@ -318,7 +329,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       await _loadTodayPerfs();
       unawaited(_loadHistory());
       _snack(newPr
-          ? '🏆 $ex : nouveau record en série (${_num(e.value)})'
+          ? '🏆 $ex : nouveau record en série (${_num(top)}${gym ? ' kg' : ''})'
           : sent
               ? '$ex · série $serie enregistrée ✓'
               : '$ex · série $serie enregistrée hors ligne ✓ (envoi '
@@ -390,10 +401,7 @@ class _SaisieScreenState extends State<SaisieScreen>
           child: ExerciseCard(
             onTimer: () => _openMinuteur(ex),
             exercice: ex,
-            unite: _lastFor(ex)?.unite ??
-                _newCardMeta[ex]?.$1 ??
-                _exerciceMeta[ex]?.$1 ??
-                (Perf.isPlancheName(ex) ? 'Sec' : 'Reps'),
+            unite: _uniteOf(ex),
             kind: Perf.isPlancheName(ex)
                 ? CardKind.planche
                 : _isAssistable(ex)
@@ -432,8 +440,9 @@ class _SaisieScreenState extends State<SaisieScreen>
     if (t == null) return 'Nouvel exercice';
     final ins = _insight(ex);
     final date = DateFormat('d MMM', 'fr_FR').format(t.series.first.date);
+    final kg = _isGym(ex) ? ' kg' : '';
     return 'Dernière fois le $date'
-        '${ins == null ? '' : ' · record série ${_num(ins.prSerie)}'}';
+        '${ins == null ? '' : ' · record série ${_num(ins.prSerie)}$kg'}';
   }
 
   /// % vs moyenne des dernières séances, à série égale, sur chaque carte.
@@ -530,7 +539,8 @@ class _SaisieScreenState extends State<SaisieScreen>
         _showingExisting = true;
       } else if (_showingExisting) {
         _chargeCtrl.clear();
-        _lestCtrl.clear();
+        // Salle : la charge reste pour la série suivante.
+        if (_unite != 'Kg') _lestCtrl.clear();
         _showingExisting = false;
       }
     });
@@ -551,6 +561,11 @@ class _SaisieScreenState extends State<SaisieScreen>
       _categorie = model.categorie;
       _categorieExo = t.exercice;
       _unite = const ['Sec', 'Reps', 'Kg'].contains(t.unite) ? t.unite : 'Reps';
+      // Salle : la charge de la dernière fois est reprise (modifiable) ;
+      // les reps restent un exemple à saisir.
+      if (_unite == 'Kg') {
+        _lestCtrl.text = model.charge > 0 ? _num(model.charge) : '';
+      }
       if (model.isPlanche) {
         _showOptions = true;
         // Une valeur absente des listes ferait planter le menu déroulant.
@@ -601,12 +616,26 @@ class _SaisieScreenState extends State<SaisieScreen>
       MaterialPageRoute(
           builder: (_) => MinuteurScreen(userId: widget.userId, exercise: ex)));
 
+  /// Unité d'un exercice : dernière séance, nouvelle carte ou historique.
+  String _uniteOf(String ex) =>
+      _lastFor(ex)?.unite ??
+      _newCardMeta[ex]?.$1 ??
+      _exerciceMeta[ex]?.$1 ??
+      (Perf.isPlancheName(ex) ? 'Sec' : 'Reps');
+
+  /// Exercice de salle : reps × charge, indicateurs en kg.
+  bool _isGym(String ex) => !_usesPoints(ex) && _uniteOf(ex) == 'Kg';
+
   bool _isAssistable(String ex) =>
       !Perf.isPlancheName(ex) && _assistables.contains(ex.trim());
 
   /// Planche et exercices assistables : indicateurs en points d'effort.
   bool _usesPoints(String ex) => Perf.isPlancheName(ex) || _isAssistable(ex);
-  String _unitFor(String ex) => _usesPoints(ex) ? ' pts' : '';
+  String _unitFor(String ex) => _usesPoints(ex)
+      ? ' pts'
+      : _isGym(ex)
+          ? ' kg'
+          : '';
 
   /// Effort d'une série, non arrondi (recalculé depuis ses paramètres pour
   /// les exercices assistables : l'historique est donc toujours cohérent).
@@ -619,9 +648,10 @@ class _SaisieScreenState extends State<SaisieScreen>
           nbDaysAvg: _nbDaysAvg,
           valueOf: _usesPoints(exercice) ? _effortValue : null);
 
-  /// Volume du jour d'un exercice, dans la même unité que [_insight].
+  /// Volume du jour d'un exercice, dans la même unité que [_insight]
+  /// (reps × kg en salle).
   double _todayVolume(Iterable<Perf> sets, String exercice) => sets.fold(0.0,
-      (s, p) => s + (_usesPoints(exercice) ? _effortValue(p) : p.performance));
+      (s, p) => s + (_usesPoints(exercice) ? _effortValue(p) : setVolume(p)));
 
   Future<void> _loadWeight() async {
     final settings = await SupabaseService.instance.settings.getSettings(widget.userId);
@@ -814,9 +844,18 @@ class _SaisieScreenState extends State<SaisieScreen>
   /// qu'on change d'exercice / de jour.
   Timer? _autoTimer;
 
+  /// Saisie complète : une valeur et, en salle, une charge.
+  bool get _readyToSave =>
+      _chargeCtrl.text.trim().isNotEmpty &&
+      (_unite != 'Kg' || _lestCtrl.text.trim().isNotEmpty);
+
+  /// Champ poids affiché : charge en salle, lest (optionnel) en reps.
+  bool _lestShown(String unite) =>
+      unite == 'Kg' || (unite == 'Reps' && _enableCharges);
+
   void _scheduleAutoSave(String _) {
     _autoTimer?.cancel();
-    if (_chargeCtrl.text.trim().isEmpty) return;
+    if (!_readyToSave) return;
     _autoTimer = Timer(kAutoSaveDelay, () {
       if (mounted && !_saving) _save();
     });
@@ -826,7 +865,7 @@ class _SaisieScreenState extends State<SaisieScreen>
   Future<void> _flushPending() async {
     if (_autoTimer?.isActive ?? false) {
       _autoTimer!.cancel();
-      if (!_saving && _chargeCtrl.text.trim().isNotEmpty) await _save();
+      if (!_saving && _readyToSave) await _save();
     }
   }
 
@@ -856,10 +895,15 @@ class _SaisieScreenState extends State<SaisieScreen>
         ? _categorie!
         : (_unite == 'Sec' ? 'Force Iso' : 'Musculation');
     // Champ lest désactivé dans les Réglages : jamais de lest enregistré
-    // (même si la séance reprise en avait un).
-    final lest = _unite == 'Reps' && _enableCharges
+    // (même si la séance reprise en avait un). Salle : charge obligatoire.
+    final withLest = _lestShown(_unite);
+    final lest = withLest
         ? (double.tryParse(_lestCtrl.text.replaceAll(',', '.')) ?? 0)
         : 0.0;
+    if (_unite == 'Kg' && lest <= 0) {
+      _snack('Indique la charge (kg)', error: true);
+      return false;
+    }
 
     // Série déjà faite (choisie avec − / +) : on corrige sa valeur au lieu
     // d'en enregistrer une deuxième sous le même numéro.
@@ -867,11 +911,17 @@ class _SaisieScreenState extends State<SaisieScreen>
         valeurs.length == 1 ? _existingSet(exercice, _serie) : null;
     if (existing != null) {
       final v = valeurs.single;
-      if (v != existing.performance) {
+      final lestChanged = withLest && lest != existing.charge;
+      if (v != existing.performance || lestChanged) {
         setState(() => _saving = true);
         try {
-          await SupabaseService.instance.perfs.updatePerfValue(existing.id!, v,
-              effortPondere: _effortWith(existing, v));
+          await SupabaseService.instance.perfs.updatePerf(existing.id!, {
+            'performance': v,
+            if (lestChanged) 'charge': lest,
+            if (_effortWith(existing, v, lest: withLest ? lest : null)
+                case final effort?)
+              'effort_pondere': effort,
+          });
           await _loadTodayPerfs();
           unawaited(_loadHistory());
           _snack('Série ${existing.serie} corrigée ✓');
@@ -915,9 +965,12 @@ class _SaisieScreenState extends State<SaisieScreen>
         ),
     ];
 
-    // Nouveau record en une série ? (hors planche : son record est l'effort)
+    // Nouveau record en une série ? (hors planche : son record est l'effort ;
+    // salle : la charge la plus lourde)
     final ins = _usesPoints(exercice) ? null : _insight(exercice);
-    final best = valeurs.reduce((a, b) => a > b ? a : b);
+    final best =
+        _unite == 'Kg' ? lest : valeurs.reduce((a, b) => a > b ? a : b);
+    final kg = _unite == 'Kg' ? ' kg' : '';
     final newPr = ins != null && ins.prSerie > 0 && best > ins.prSerie;
 
     try {
@@ -936,7 +989,8 @@ class _SaisieScreenState extends State<SaisieScreen>
       }
       unawaited(_loadHistory());
       _snack(newPr
-          ? '🏆 Nouveau record en série : ${_num(best)} (ancien : ${_num(ins.prSerie)})'
+          ? '🏆 Nouveau record en série : ${_num(best)}$kg (ancien : '
+              '${_num(ins.prSerie)}$kg)'
           : !sent
               ? 'Enregistré hors ligne ✓ (envoi automatique)'
               : perfs.length > 1
@@ -952,11 +1006,12 @@ class _SaisieScreenState extends State<SaisieScreen>
   }
 
   /// Corrige une série déjà enregistrée (ex. rajouter des reps).
-  /// Effort d'une série enregistrée [p] avec la nouvelle valeur [v].
-  int? _effortWith(Perf p, double v) => _isAssistable(p.exercice)
+  /// Effort d'une série enregistrée [p] avec la nouvelle valeur [v] (et le
+  /// nouveau [lest], s'il change).
+  int? _effortWith(Perf p, double v, {double? lest}) => _isAssistable(p.exercice)
       ? _cfg.assiste(
           reps: v,
-          lest: p.charge,
+          lest: lest ?? p.charge,
           elastique: p.elastique,
           tension: p.tension,
           ecartement: p.ecartement)
@@ -989,7 +1044,10 @@ class _SaisieScreenState extends State<SaisieScreen>
                 (_cfg.tensions ?? kTensions).keys.toList())
             : null);
     if (e == null || !e.changes(p)) return;
-    final patch = <String, dynamic>{'performance': e.value};
+    final patch = <String, dynamic>{
+      'performance': e.value,
+      if (e.charge != null && e.charge != p.charge) 'charge': e.charge,
+    };
     int? effort;
     if (p.isPlanche) {
       patch.addAll({
@@ -1005,7 +1063,7 @@ class _SaisieScreenState extends State<SaisieScreen>
           tension: e.tension,
           temps: e.value);
     } else {
-      effort = _effortWith(p, e.value);
+      effort = _effortWith(p, e.value, lest: e.charge);
     }
     if (effort != null) patch['effort_pondere'] = effort;
     try {
@@ -1231,11 +1289,7 @@ class _SaisieScreenState extends State<SaisieScreen>
                   FilteringTextInputFormatter.allow(RegExp(r'[\d.,/+; ]')),
                 ],
                 decoration: InputDecoration(
-                  labelText: _unite == 'Sec'
-                      ? 'Temps (s)'
-                      : _unite == 'Reps'
-                          ? 'Répétitions'
-                          : 'Poids (kg)',
+                  labelText: _unite == 'Sec' ? 'Temps (s)' : 'Répétitions',
                   hintText: _exemple == null
                       ? 'ex. 12'
                       : 'ex. ${_num(_exemple!.performance)}',
@@ -1281,26 +1335,34 @@ class _SaisieScreenState extends State<SaisieScreen>
           const SizedBox(height: 12),
         ],
 
-        // Lest (tractions / dips lestés) — conservé d'une
-        // série à l'autre, vide = sans lest.
-        if (_unite == 'Reps' && _enableCharges) ...[
+        // Lest (tractions / dips lestés) — conservé d'une série à l'autre,
+        // vide = sans lest. Salle (Kg) : charge soulevée, obligatoire.
+        if (_lestShown(_unite)) ...[
           TextFormField(
+            key: const ValueKey('saisie-lest'),
             controller: _lestCtrl,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[\d.,]')),
             ],
             decoration: InputDecoration(
-              labelText: 'Lest (kg) — optionnel',
+              labelText:
+                  _unite == 'Kg' ? 'Charge (kg)' : 'Lest (kg) — optionnel',
               hintText: (_exemple?.charge ?? 0) > 0
                   ? 'ex. ${_num(_exemple!.charge)}'
-                  : '0',
+                  : _unite == 'Kg'
+                      ? 'ex. 60'
+                      : '0',
               prefixIcon: const Icon(Icons.fitness_center, size: 18),
             ),
+            onChanged: _unite == 'Kg' ? _scheduleAutoSave : null,
             validator: (v) {
-              if (v == null || v.trim().isEmpty) return null;
+              if (v == null || v.trim().isEmpty) {
+                return _unite == 'Kg' ? 'Requis' : null;
+              }
               final x = double.tryParse(v.replaceAll(',', '.'));
-              return (x == null || x < 0) ? 'Invalide' : null;
+              if (x == null || x < 0) return 'Invalide';
+              return _unite == 'Kg' && x == 0 ? 'Requis' : null;
             },
           ),
           const SizedBox(height: 12),

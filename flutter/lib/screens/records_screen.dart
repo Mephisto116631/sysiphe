@@ -286,7 +286,9 @@ class _VolumeTile extends StatelessWidget {
           child: Icon(Icons.emoji_events, color: Color(0xFFFFC107)),
         ),
         title: Text(r.exercice),
-        subtitle: Text('Meilleure série : ${_fmt(r.bestSerie)} · ${_date(r.date)}'),
+        subtitle: Text(r.gym
+            ? 'Charge max : ${_fmt(r.bestSerie)} kg · ${_date(r.date)}'
+            : 'Meilleure série : ${_fmt(r.bestSerie)} · ${_date(r.date)}'),
         trailing: Text(
           r.tonnage ? '${_fmt(r.volume)} kg' : _fmt(r.volume),
           style: const TextStyle(

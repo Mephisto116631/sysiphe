@@ -26,16 +26,21 @@ Future<bool> confirmDelete(BuildContext context,
   return ok == true;
 }
 
-/// Correction d'une série enregistrée : nouvelle valeur et, pour la
-/// planche, variante, forme, élastique et tension.
+/// Correction d'une série enregistrée : nouvelle valeur, poids (charge en
+/// salle, lest) et, pour la planche, variante, forme, élastique et tension.
 class PerfEdit {
   final double value;
   final String variante, forme, elastique, tension;
+
+  /// Poids en kg ; null : inchangé (champ non proposé).
+  final double? charge;
   const PerfEdit(
-      this.value, this.variante, this.forme, this.elastique, this.tension);
+      this.value, this.variante, this.forme, this.elastique, this.tension,
+      {this.charge});
 
   bool changes(Perf p) =>
       value != p.performance ||
+      (charge != null && charge != p.charge) ||
       variante != p.variante ||
       forme != p.forme ||
       elastique != p.elastique ||
@@ -68,10 +73,16 @@ class _PerfValueDialog extends StatefulWidget {
 }
 
 class _PerfValueDialogState extends State<_PerfValueDialog> {
-  late final _ctrl = TextEditingController(
-      text: widget.perf.performance % 1 == 0
-          ? widget.perf.performance.toInt().toString()
-          : widget.perf.performance.toString());
+  late final _ctrl = TextEditingController(text: _num(widget.perf.performance));
+
+  /// Poids modifiable : charge en salle (obligatoire), lest s'il y en a un.
+  late final bool _withCharge =
+      widget.perf.isGym || (widget.perf.unite == 'Reps' && widget.perf.charge > 0);
+  late final _charge = TextEditingController(
+      text: widget.perf.charge > 0 ? _num(widget.perf.charge) : '');
+
+  static String _num(double v) =>
+      v % 1 == 0 ? v.toInt().toString() : v.toString();
   late String _variante = widget.perf.variante,
       _forme = widget.perf.forme,
       _elastique = widget.perf.elastique,
@@ -80,6 +91,7 @@ class _PerfValueDialogState extends State<_PerfValueDialog> {
   @override
   void dispose() {
     _ctrl.dispose();
+    _charge.dispose();
     super.dispose();
   }
 
@@ -121,8 +133,26 @@ class _PerfValueDialogState extends State<_PerfValueDialog> {
                 FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))
               ],
               decoration: InputDecoration(
-                  labelText: p.unite == 'Sec' ? 'Temps (s)' : 'Valeur'),
+                  labelText: switch (p.unite) {
+                'Sec' => 'Temps (s)',
+                'Kg' => 'Répétitions',
+                _ => 'Valeur',
+              }),
             ),
+            if (_withCharge) ...[
+              const SizedBox(height: 10),
+              TextField(
+                key: const ValueKey('edit-charge'),
+                controller: _charge,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[\d.,]'))
+                ],
+                decoration: InputDecoration(
+                    labelText: p.isGym ? 'Charge (kg)' : 'Lest (kg)'),
+              ),
+            ],
             if (c != null) ...[
               const SizedBox(height: 10),
               Row(children: [
@@ -159,8 +189,18 @@ class _PerfValueDialogState extends State<_PerfValueDialog> {
           onPressed: () {
             final v = double.tryParse(_ctrl.text.replaceAll(',', '.'));
             if (v == null || v <= 0) return;
+            double? charge;
+            if (_withCharge) {
+              final t = _charge.text.trim().replaceAll(',', '.');
+              charge = t.isEmpty ? 0 : double.tryParse(t);
+              // Salle : une charge est obligatoire.
+              if (charge == null || charge < 0) return;
+              if (p.isGym && charge <= 0) return;
+            }
             Navigator.pop(
-                context, PerfEdit(v, _variante, _forme, _elastique, _tension));
+                context,
+                PerfEdit(v, _variante, _forme, _elastique, _tension,
+                    charge: charge));
           },
           child: const Text('Valider'),
         ),

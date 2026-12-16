@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.38.0', '16 déc. 2026', 'Répétitions et charge pour la salle', [
+    '🏋️ Exercices en kg (salle) : tu notes maintenant les répétitions ET la '
+        'charge soulevée, dans le formulaire comme sur les cartes. La charge '
+        'de la dernière fois est reprise, modifiable.',
+    '🏆 Record en série = ta charge la plus lourde ; moyenne et total du '
+        'jour en kg (reps × kg). Stats : tonnage, reps ou charge max.',
+    '✏️ Corriger une série permet aussi de changer sa charge (ou son lest).',
+  ]),
   ChangelogEntry('2.37.0', '16 déc. 2026', 'Le volume partout dans les Stats', [
     '📊 Stats : le volume (total du jour) est proposé pour tous les '
         'exercices. Planche : effort, temps ou volume (secondes tenues dans '
