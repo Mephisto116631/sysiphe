@@ -8,8 +8,17 @@ L'offre Supabase gratuite ne fournit aucune sauvegarde téléchargeable. Deux so
 # Option A — Google Drive (CSV)
 
 Chaque nuit vers 3 h, dans le dossier Drive **Sysiphe sauvegardes** : `perfs-AAAA-MM-JJ.csv`,
-`profiles-…`, `user_settings-…`, `profile_members-…`. Les fichiers de plus de 60 jours vont à la corbeille.
+`profiles-…`, `user_settings-…`, `profile_members-…`, `courses-…`, `weight_log-…` (suivi du poids) et
+`app_config-…` (modèle commun de l'effort, conseils de repos). Les fichiers de plus de 60 jours vont à la corbeille.
 Ils s'ouvrent dans Google Sheets / Excel et se réimportent dans Supabase (Table Editor → Import data from CSV).
+
+> 🔐 **Les PIN ne sont pas sauvegardés** : la colonne `pin_hash` est retirée de `profiles-….csv` (une empreinte
+> de PIN à 4-6 chiffres se retrouve en quelques millisecondes, elle n'a rien à faire dans Drive). Après une
+> restauration depuis ces CSV, les profils **n'ont plus de PIN** : n'importe quel appareil peut s'y rattacher.
+> Redéfinis les PIN dans l'app (Réglages) **avant** de redonner l'accès.
+>
+> Nouvelle table dans `supabase/migrations/` ? Ajoute-la à `TABLES` dans `google-drive/Code.gs`, puis recopie
+> le script dans Apps Script.
 
 ## Installation (sur ordi, ~5 min)
 

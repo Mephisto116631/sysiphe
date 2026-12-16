@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Suivi d'entraînement au poids du corps : planche, force, calisthénie.</strong><br>
-  App Android pour s'entraîner, site web pour consulter. Une seule base, partagée.
+  App Android pour s'entraîner et consulter, sur une base Supabase.
 </p>
 
 <p align="center">
@@ -47,11 +47,11 @@ tendances, plateaux, records, récupération. Projet personnel, utilisé par que
 | **Modèle** *(admin)* | Coefficients de l'effort (variantes, formes, élastiques, tensions), grille en temps réel, recalcul de tout l'historique |
 | **Réglages** | Mises à jour intégrées, poids de corps, exercices assistables, profils et exercices, PIN, export CSV *(admin)* |
 
-### Site web (consultation seule)
+### Site web — mis de côté (16/12/2026)
 
-Stats, Calendrier, Records, Repos et Infos (export CSV, réglages en lecture), sur
-[Streamlit Cloud](https://sysiphe-voseesdgwwcstfepbdepkh.streamlit.app). La saisie, les réglages et la gestion des
-profils se font dans l'app : le site refuse toute écriture (`LECTURE_SEULE` dans `supabase_io.py`).
+Le site Streamlit (consultation seule depuis le 17/11) n'est **plus maintenu** : ses chiffres peuvent différer de
+ceux de l'app, qui fait foi. État, défauts connus et marche à suivre pour l'éteindre ou le reprendre :
+[`docs/SITE_WEB_ARRET.md`](docs/SITE_WEB_ARRET.md).
 
 ### Effort pondéré
 
@@ -81,20 +81,21 @@ Ensuite, les mises à jour se font depuis l'app : **Réglages → Mises à jour*
 └──────────────────────┘        └─────────────────────────────┘
 ┌──────────────────────┐                     ▲
 │ Site web (Streamlit) │─────────────────────┘
-│ consultation seule   │
+│ mis de côté          │
 └──────────────────────┘
 ```
 
 ```
 .
 ├── flutter/                 App Android (lib/models, screens, services, widgets ; test/)
-├── app.py, auth.py          Site web : navigation, connexion par profil
+├── app.py, auth.py          Site web (mis de côté) : navigation, connexion par profil
 ├── supabase_io.py           Site web : accès aux données (écritures bloquées)
 ├── ui_stats.py, ui_helpers.py
 ├── data.py, test_data.py    Logique métier du site et ses tests
 ├── supabase/migrations/     Toutes les migrations appliquées en production
 ├── supabase/a_appliquer/    Changements de base prêts, à appliquer à la main
 ├── backup/                  Sauvegardes quotidiennes (Google Drive ou NAS)
+├── docs/                    Revue de code, note d'arrêt du site web
 ├── assets/logo/             Logo et icônes
 └── archive/                 Anciennes briques (NAS, APK WebView, Capacitor), plus utilisées
 ```
@@ -118,7 +119,7 @@ flutter pub get
 flutter test
 flutter run --dart-define=SUPABASE_URL=https://xxx.supabase.co --dart-define=SUPABASE_ANON_KEY=…
 
-# Site web
+# Site web (mis de côté, cf. docs/SITE_WEB_ARRET.md)
 pip install -r requirements.txt
 python -m pytest test_data.py
 # .streamlit/secrets.toml : SUPABASE_URL = "…", SUPABASE_KEY = "…"
@@ -154,6 +155,8 @@ une copie complète restaurable. L'export admin de l'app (Réglages) dépanne à
 | Fichier | Contenu |
 |---------|---------|
 | [`PLAN.md`](PLAN.md) | Feuille de route cochée : ce qui est fait, ce qui reste |
+| [`docs/REVUE_CODE.md`](docs/REVUE_CODE.md) | Revue de code (bonnes pratiques) : constats par priorité et plan d'action |
+| [`docs/SITE_WEB_ARRET.md`](docs/SITE_WEB_ARRET.md) | Site web mis de côté : état, défauts connus, l'éteindre ou le reprendre |
 | [`SETUP.md`](SETUP.md) | Schéma de la base, sécurité, recréer la base de zéro |
 | [`supabase/a_appliquer/`](supabase/a_appliquer/) | Changements de base en attente, avec leur marche à suivre |
 | [`backup/README.md`](backup/README.md) | Installer les sauvegardes |

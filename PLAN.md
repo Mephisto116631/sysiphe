@@ -3,10 +3,11 @@
 > Cocher une case : remplacer `[ ]` par `[x]` (sur GitHub : bouton ✏️ du fichier).
 > Ce fichier est la référence du suivi : chaque session Claude le lit et le met à jour.
 >
-> Dernière mise à jour : 17 novembre 2026
+> Dernière mise à jour : 16 décembre 2026
 
-**Cap** : l'app mobile est l'APK **Flutter** (saisie, réglages, consultation). Le site **Streamlit** reste sur
-Streamlit Cloud en **consultation seule** (depuis le 17/11). Les deux partagent la même base **Supabase**.
+**Cap** : l'app mobile est l'APK **Flutter** (saisie, réglages, consultation), sur la base **Supabase**. Le site
+**Streamlit** est **mis de côté** depuis le 16/12 (consultation seule depuis le 17/11) : plus maintenu, voir
+[`docs/SITE_WEB_ARRET.md`](docs/SITE_WEB_ARRET.md).
 Le NAS est abandonné. Le nom reste **Sysiphe** (bref passage à « Thésée » en v2.8.0, annulé le 17/11).
 
 ---
@@ -184,7 +185,9 @@ qui ne sont plus lues par aucun code : elles trahissent des fonctions d'**avant 
 
 ## Phase 6 — Plus tard / à décider
 
-- [x] Garder Streamlit à long terme, ou tout migrer dans Flutter ? → gardé en consultation seule (17/11)
+- [x] Garder Streamlit à long terme, ou tout migrer dans Flutter ? → gardé en consultation seule (17/11),
+      puis **mis de côté** (16/12, `docs/SITE_WEB_ARRET.md`)
+- [ ] **Toi** : laisser le site en ligne tel quel ou l'éteindre (`docs/SITE_WEB_ARRET.md`)
 - [ ] Icône définitive de l'app Flutter
 
 ## Audit du 17 novembre 2026
@@ -258,10 +261,26 @@ Choix actuel : la formule type planche (ci-dessus), jugée plus cohérente avec 
 
 ## Session de rattrapage — site web (mis de côté le 18/11, priorité à l'app)
 
-- [ ] « Se connecter avec Google » sur le site demande encore le PIN. Piste : à l'ouverture, le site présélectionne le
+> **Abandonnée le 16/12** : site mis de côté officiellement (`docs/SITE_WEB_ARRET.md`).
+
+- [~] « Se connecter avec Google » sur le site demande encore le PIN. Piste : à l'ouverture, le site présélectionne le
       profil le plus récent et affiche directement l'écran PIN, qui masque le bouton Google (`auth.py`, repli « b »
       avant l'étape « a bis »)
-- [ ] Rouvrir la **saisie** sur le site (en consultation seule depuis le 17/11, ce qui le rend peu utile pour toi)
+- [~] Rouvrir la **saisie** sur le site (en consultation seule depuis le 17/11, ce qui le rend peu utile pour toi)
+
+## Revue de code (16/12, v2.32.1)
+
+Détail et suite du plan : [`docs/REVUE_CODE.md`](docs/REVUE_CODE.md).
+
+- [x] Revue de code documentée : constats par priorité, plan d'action
+- [x] Sauvegarde Drive : `courses`, `weight_log`, `app_config` ajoutées ; empreintes de PIN plus copiées dans Drive
+- [x] `flutter/pubspec.lock` versionné (builds reproductibles), contrôlé par la vérification de version de la CI
+- [x] Dependabot : mises à jour mensuelles des actions GitHub
+- [x] Site web mis de côté : défauts connus documentés, non corrigés (`docs/SITE_WEB_ARRET.md`)
+- [ ] **Toi** : recopier `backup/google-drive/Code.gs` dans Apps Script, lancer `sauvegarder()`, vérifier les 7
+      fichiers dans Drive ; supprimer (ou laisser purger sous 60 jours) les anciens `profiles-….csv`, qui
+      contiennent encore les empreintes de PIN
+- [ ] Suite du plan (« Ensuite », « Au fil de l'eau ») dans `docs/REVUE_CODE.md`
 
 ## Module Course GPS (24/11, v2.18.0)
 

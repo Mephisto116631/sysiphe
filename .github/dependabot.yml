@@ -1,0 +1,18 @@
+# Mises à jour proposées automatiquement en PR (une par mois, regroupées).
+#
+# Seulement les actions GitHub : les paquets Dart restent mis à jour à la main,
+# avec la montée de version de Flutter. L'app est bloquée sur Flutter 3.24
+# (cf. commentaires de pubspec.yaml) et la plupart des nouvelles versions de
+# paquets l'exigent plus récent : des PR automatiques échoueraient presque
+# toutes. Pour voir ce qui est disponible : `cd flutter && flutter pub outdated`.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "CI"
