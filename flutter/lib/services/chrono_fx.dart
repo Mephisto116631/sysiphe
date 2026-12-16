@@ -3,6 +3,7 @@ import 'package:flutter_tts/flutter_tts.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'error_log.dart';
 
 /// Bips activés (ancien réglage, repris s'il existe).
 const kChronoSoundKey = 'chrono_sound';
@@ -95,6 +96,8 @@ class DeviceChronoFx implements ChronoFx {
   void keepAwake(bool on) async {
     try {
       on ? await WakelockPlus.enable() : await WakelockPlus.disable();
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'chrono.ecran_allume');
+    }
   }
 }

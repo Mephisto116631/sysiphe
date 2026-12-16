@@ -27,6 +27,7 @@ import 'settings/help_page.dart';
 import 'settings/reminders_page.dart';
 import 'settings/streak_page.dart';
 import 'settings/training_page.dart';
+import '../services/error_log.dart';
 
 /// État résumé affiché sous chaque entrée de l'écran principal.
 class SettingsSummary {
@@ -55,7 +56,9 @@ class SettingsSummary {
     String? email;
     try {
       email = GoogleAccount.currentEmail;
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'reglages.email_google');
+    }
     return SettingsSummary(
       weight: (s['weight'] as num?)?.toDouble(),
       enableCharges: s['enable_charges'] as bool? ?? true,
@@ -114,7 +117,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final a = await SupabaseService.instance.getAvatar(widget.userId);
       if (mounted) setState(() => _avatar = a);
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'reglages.avatar');
+    }
   }
 
   /// Lettres (couleur), image prédéfinie ou photo du profil.

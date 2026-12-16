@@ -32,6 +32,7 @@ import '../widgets/saisie/recent_chips.dart';
 import '../widgets/saisie/perf_tile.dart';
 import '../widgets/saisie/previous_session_card.dart';
 import 'minuteur_screen.dart';
+import '../services/error_log.dart';
 
 class SaisieScreen extends StatefulWidget {
   final String userId;
@@ -493,8 +494,9 @@ class _SaisieScreenState extends State<SaisieScreen>
         _previous = templatesFrom(perfs);
         _previousDate = perfs.isEmpty ? null : perfs.first.date;
       });
-    } catch (_) {
+    } catch (e, s) {
       // Non bloquant : la carte « Séance précédente » n'apparaît pas.
+      logError(e, s, 'saisie.seance_precedente');
     }
   }
 
@@ -573,8 +575,9 @@ class _SaisieScreenState extends State<SaisieScreen>
           _exerciceNames = meta.keys.toList()..sort();
         });
       }
-    } catch (_) {
+    } catch (e, s) {
       // Non bloquant : l'autocomplétion reste simplement vide.
+      logError(e, s, 'saisie.autocompletion');
     }
   }
 
@@ -585,8 +588,9 @@ class _SaisieScreenState extends State<SaisieScreen>
       setState(() => _history = all);
       _rescheduleReminders();
       _maybeStreakPopup();
-    } catch (_) {
+    } catch (e, s) {
       // Non bloquant : indicateurs masqués.
+      logError(e, s, 'saisie.indicateurs');
     }
   }
 

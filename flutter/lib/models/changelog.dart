@@ -15,6 +15,13 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.33.0', '16 déc. 2026', 'PIN mieux protégé, journal des erreurs', [
+    '🔐 Ton PIN est gardé sur le serveur sous une forme bien plus difficile '
+        'à retrouver. Rien à refaire : ton PIN reste le même.',
+    '🐞 Réglages → Mode d\'emploi → Journal des erreurs : les derniers '
+        'petits soucis de l\'app (son, réseau…), à copier si quelque chose '
+        'ne marche pas.',
+  ]),
   ChangelogEntry('2.32.0', '15 déc. 2026', 'Un repos Auto qui suit tes progrès', [
     '⏱ Tu atteins souvent ton record sur un exercice ? Le repos Auto '
         'raccourcit : −15 % dès 4 de tes 10 dernières séances au record, '

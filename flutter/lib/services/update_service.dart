@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../app_flavor.dart';
 import '../app_version.dart';
+import 'error_log.dart';
 
 /// Version complète « 2.3.0+12 » → (nom, numéro de build).
 (String, int)? parseVersion(String v) {
@@ -88,7 +89,9 @@ class UpdateService {
           out.add(e);
         }
       }
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'maj.liste_apk');
+    }
     try {
       await for (final e in Directory.systemTemp.list()) {
         if (e is! File) continue;
@@ -100,7 +103,9 @@ class UpdateService {
           out.add(e);
         }
       }
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'maj.liste_exports');
+    }
     return out;
   }
 
@@ -110,7 +115,9 @@ class UpdateService {
     for (final f in await _tempFiles()) {
       try {
         n += await f.length();
-      } catch (_) {}
+      } catch (e, s) {
+        logError(e, s, 'maj.taille_cache');
+      }
     }
     return n;
   }
@@ -125,7 +132,9 @@ class UpdateService {
         final len = await f.length();
         await f.delete();
         freed += len;
-      } catch (_) {}
+      } catch (e, s) {
+        logError(e, s, 'maj.nettoyage');
+      }
     }
     return freed;
   }

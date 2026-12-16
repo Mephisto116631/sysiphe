@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'error_log.dart';
 
 /// Une alerte à déclencher dans [inDuration] (ex. changement de phase du minuteur).
 class TimerAlert {
@@ -116,7 +117,9 @@ class TimerAlerts {
     try {
       await _init();
       await _cancelOurs();
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'alertes.annulation');
+    }
   }
 
   static Future<void> _cancelOurs() async {
