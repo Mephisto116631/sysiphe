@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
+import '../models/effort_settings.dart';
 import '../models/interval_plan.dart';
+import '../models/interval_save.dart';
 import '../models/perf.dart';
 import '../services/data_events.dart';
 import '../services/supabase_service.dart';
@@ -20,11 +22,20 @@ class MinuteurScreen extends StatefulWidget {
   /// pas d'enregistrement).
   final String? userId;
 
-  /// Tests : enregistrement et numéro de la première série fournis.
+  /// Tests : enregistrement, numéro de la première série, historique (noms
+  /// d'exercices) et réglages d'effort fournis.
   final Future<bool> Function(List<Perf>)? save;
   final Future<int> Function(String exercice)? firstSerie;
+  final Future<List<Perf>> Function()? loadHistory;
+  final Future<EffortSettings> Function()? loadEffort;
 
-  const MinuteurScreen({super.key, this.userId, this.save, this.firstSerie});
+  const MinuteurScreen(
+      {super.key,
+      this.userId,
+      this.save,
+      this.firstSerie,
+      this.loadHistory,
+      this.loadEffort});
 
   @override
   State<MinuteurScreen> createState() => _MinuteurScreenState();
@@ -33,6 +44,11 @@ class MinuteurScreen extends StatefulWidget {
 class _MinuteurScreenState extends State<MinuteurScreen>
     with WidgetsBindingObserver {
   static const _prefKey = 'minuteur_config'; // « prep,work,rest,cycles »
+  static const _prefName = 'minuteur_exercice';
+
+  /// Exercice fait au minuteur (facultatif) : repris à l'enregistrement.
+  final _name = TextEditingController();
+  List<Perf> _history = const []; // pour reconnaître les exercices connus
 
   IntervalConfig _cfg = const IntervalConfig();
   IntervalPlan? _plan;
@@ -55,11 +71,26 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadConfig();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    final uid = widget.userId;
+    if (uid == null && widget.loadHistory == null) return;
+    try {
+      final h = await (widget.loadHistory ??
+          () => SupabaseService.instance.perfs.getAllPerfs(uid!))();
+      if (mounted) setState(() => _history = h);
+    } catch (e, s) {
+      // Non bloquant : pas de suggestions de noms.
+      logError(e, s, 'minuteur.historique');
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _name.dispose();
     _tick?.cancel();
     WakelockPlus.disable();
     TimerAlerts.cancelAll();
@@ -75,6 +106,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
         setState(() => _cfg = IntervalConfig(
             prep: v[0]!, work: v[1]!, rest: v[2]!, cycles: v[3]!));
       }
+      final name = p.getString(_prefName);
+      if (name != null && mounted) setState(() => _name.text = name);
     } catch (e, s) {
       logError(e, s, 'minuteur.lire_reglages');
     }
@@ -85,6 +118,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
       final p = await SharedPreferences.getInstance();
       await p.setString(
           _prefKey, '${_cfg.prep},${_cfg.work},${_cfg.rest},${_cfg.cycles}');
+      await p.setString(_prefName, _name.text.trim());
     } catch (e, s) {
       logError(e, s, 'minuteur.enregistrer_reglages');
     }
@@ -113,6 +147,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
   void _start() {
     final plan = IntervalPlan(_cfg);
     if (plan.phases.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     _saveConfig();
     TimerAlerts.requestPermission();
     WakelockPlus.enable();
@@ -176,53 +211,69 @@ class _MinuteurScreenState extends State<MinuteurScreen>
   }
 
   /// Propose d'enregistrer la séance : un cycle = une série en secondes,
-  /// avec le repos choisi et le repos réellement pris avant elle.
+  /// avec le repos choisi et le repos réellement pris avant elle. Sous le
+  /// nom d'un exercice existant (ex. Planche), les séries s'ajoutent aux
+  /// siennes : même nom, même catégorie, options et effort de la planche.
   Future<void> _offerSave() async {
     final log = _log;
     final uid = widget.userId;
     if (_offered || log == null || log.rounds.isEmpty || uid == null) return;
     _offered = true;
     if (!mounted) return;
+    final typed = _name.text.trim();
     final name = await showDialog<String>(
       context: context,
       builder: (_) => IntervalSaveDialog(
-          log: log, initialName: intervalExerciseName(log.config)),
+          log: log,
+          initialName: typed.isNotEmpty ? typed : intervalExerciseName(log.config),
+          history: _history),
     );
     if (name == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
+      final known = findExercise(_history, name);
+      final exercice = known?.name ?? name;
       final first =
-          await (widget.firstSerie ?? (ex) => _firstSerie(uid, ex))(name);
-      final today = DateTime.now();
-      final perfs = [
-        for (var i = 0; i < log.rounds.length; i++)
-          Perf(
-            userId: uid,
-            date: DateTime(today.year, today.month, today.day),
-            exercice: name,
-            serie: first + i,
-            performance: log.rounds[i].workS.toDouble(),
-            unite: 'Sec',
-            categorie: 'Cardio',
-            reposS: log.rounds[i].restBeforeS,
-            reposPrevuS: log.rounds[i].restBeforeS == null
-                ? null
-                : log.rounds[i].restPlannedS,
-          ),
-      ];
+          await (widget.firstSerie ?? (ex) => _firstSerie(uid, ex))(exercice);
+      final effort = Perf.isPlancheName(exercice)
+          ? await (widget.loadEffort ?? () => _effortOf(uid))()
+          : const EffortSettings();
+      final perfs = intervalPerfs(
+        log: log,
+        name: name,
+        userId: uid,
+        day: DateTime.now(),
+        firstSerie: first,
+        known: known,
+        effort: effort,
+      );
       final sent =
           await (widget.save ?? SupabaseService.instance.perfs.savePerfs)(perfs);
       notifyDataChanged(); // Saisie, Stats, Calendrier
+      final series = perfs.length == 1
+          ? 'série ${perfs.first.serie}'
+          : 'séries ${perfs.first.serie} à ${perfs.last.serie}';
       messenger.showSnackBar(SnackBar(
         content: Text(sent
-            ? '« $name » enregistré ✓ (${perfs.length} séries)'
-            : '« $name » enregistré hors ligne ✓ (envoi automatique)'),
+            ? '« $exercice » enregistré ✓ ($series)'
+            : '« $exercice » enregistré hors ligne ✓ (envoi automatique)'),
         behavior: SnackBarBehavior.floating,
       ));
     } catch (e) {
       messenger.showSnackBar(SnackBar(
           content: Text('Enregistrement impossible : $e'),
           behavior: SnackBarBehavior.floating));
+    }
+  }
+
+  /// Réglages d'effort du profil (poids, calibration de la planche).
+  static Future<EffortSettings> _effortOf(String uid) async {
+    try {
+      return EffortSettings.fromSettings(
+          await SupabaseService.instance.settings.getSettings(uid));
+    } catch (e, s) {
+      logError(e, s, 'minuteur.reglages_effort');
+      return const EffortSettings();
     }
   }
 
@@ -317,15 +368,18 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     final plan = _plan;
     if (plan == null) return;
     final el = _elapsed;
+    final cur = plan.at(el);
+    // Exercice libre en cours : il ne finit qu'avec « Fini », rien à prévoir.
+    if (cur.finished || cur.phase!.open) return;
     final alerts = <TimerAlert>[];
-    for (var i = 1; i < plan.phases.length; i++) {
-      final start = plan.startOf(i);
-      if (start > el) {
-        final p = plan.phases[i];
-        alerts.add(TimerAlert(start - el, p.title(plan.config.cycles), p.body));
-      }
+    var open = false;
+    for (var i = cur.index + 1; i < plan.phases.length && !open; i++) {
+      final p = plan.phases[i];
+      alerts.add(
+          TimerAlert(plan.startOf(i) - el, p.title(plan.config.cycles), p.body));
+      open = p.open; // la suite dépend du moment où tu appuieras sur « Fini »
     }
-    alerts.add(TimerAlert(plan.total - el, 'Terminé 🎉', 'Bravo !'));
+    if (!open) alerts.add(TimerAlert(plan.total - el, 'Terminé 🎉', 'Bravo !'));
     TimerAlerts.schedule(alerts);
   }
 
@@ -361,6 +415,15 @@ class _MinuteurScreenState extends State<MinuteurScreen>
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ExerciseNameField(
+            key: const ValueKey('minuteur-exercice'),
+            controller: _name,
+            suggestions: secondsExercises(_history),
+            label: 'Exercice (facultatif)',
+            onChanged: () => setState(() {}),
+          ),
+          KnownExerciseHint(known: findExercise(_history, _name.text)),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             runSpacing: 4,
@@ -387,8 +450,9 @@ class _MinuteurScreenState extends State<MinuteurScreen>
           ),
           _StepperRow(
             label: 'Exercice',
-            value: formatSeconds(_cfg.work),
-            onMinus: _cfg.work > 5
+            // Sous 5 s : « Libre » (tu termines chaque série avec « Fini »).
+            value: _cfg.freeWork ? 'Libre' : formatSeconds(_cfg.work),
+            onMinus: _cfg.work > 0
                 ? () =>
                     setState(() => _cfg = _cfg.copyWith(work: _cfg.work - 5))
                 : null,
@@ -422,8 +486,24 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                 : null,
           ),
           const SizedBox(height: 16),
+          if (_cfg.freeWork)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Exercice libre : le temps monte, appuie sur « Fini » à la '
+                'fin de chaque série. Le repos, lui, est minuté.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodyMedium
+                    ?.copyWith(color: AppTheme.textSecondary),
+              ),
+            ),
           Center(
-            child: Text('Durée totale : ${clock(plan.total)}',
+            child: Text(
+                plan.open
+                    ? 'Durée totale : libre'
+                    : 'Durée totale : ${clock(plan.total)}',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -466,6 +546,10 @@ class _MinuteurScreenState extends State<MinuteurScreen>
       'Gainage 45/30 ×4',
       IntervalConfig(prep: 5, work: 45, rest: 30, cycles: 4)
     ),
+    (
+      'Libre, repos 1:00 ×5',
+      IntervalConfig(prep: 5, work: 0, rest: 60, cycles: 5)
+    ),
   ];
 
   // ----- en cours / terminé
@@ -485,6 +569,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
           };
     final next = pos == null ? null : plan.next(pos.index);
     final totalLeft = _done ? Duration.zero : plan.total - _elapsed;
+    final open = !_done && (phase?.open ?? false); // exercice libre en cours
+    final name = _name.text.trim();
     const white = Colors.white;
     return Scaffold(
       backgroundColor: bg,
@@ -493,8 +579,9 @@ class _MinuteurScreenState extends State<MinuteurScreen>
         foregroundColor: white,
         elevation: 0,
         title: Text(_done
-            ? 'Minuteur'
-            : 'Cycle ${phase!.cycle == 0 ? 0 : phase.cycle}/${plan.config.cycles}'),
+            ? (name.isEmpty ? 'Minuteur' : name)
+            : '${name.isEmpty ? '' : '$name · '}'
+                'Cycle ${phase!.cycle == 0 ? 0 : phase.cycle}/${plan.config.cycles}'),
       ),
       body: SafeArea(
         child: Padding(
@@ -518,7 +605,12 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                   child: Text(
                     _done || pos == null
                         ? '🎉'
-                        : '${(pos.left.inMilliseconds / 1000).ceil()}',
+                        : open
+                            // Exercice libre : le temps monte.
+                            ? clock(Duration(
+                                seconds: (pos.phase!.duration - pos.left)
+                                    .inSeconds))
+                            : '${(pos.left.inMilliseconds / 1000).ceil()}',
                     style: const TextStyle(
                         color: white,
                         fontSize: 168,
@@ -533,13 +625,19 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                         color: white,
                         fontSize: 20,
                         fontWeight: FontWeight.w700)),
+              if (open)
+                const Text('Appuie sur « Fini » à la fin de la série',
+                    style: TextStyle(color: white, fontSize: 16)),
               const Spacer(),
               if (next != null)
                 Text(
                     'Ensuite : ${next.title(plan.config.cycles)} · ${next.body}',
                     style: const TextStyle(color: white, fontSize: 16)),
               const SizedBox(height: 8),
-              Text('Temps restant ${clock(totalLeft)}',
+              Text(
+                  plan.open
+                      ? 'Effort ${clock(Duration(seconds: _log?.totalWorkS ?? 0))}'
+                      : 'Temps restant ${clock(totalLeft)}',
                   style: const TextStyle(color: white, fontSize: 16)),
               const SizedBox(height: 12),
               ClipRRect(
@@ -548,8 +646,12 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                   minHeight: 8,
                   value: _done
                       ? 1
-                      : (_elapsed.inMilliseconds / plan.total.inMilliseconds)
-                          .clamp(0.0, 1.0),
+                      : plan.open
+                          // Durée inconnue : avancement en phases.
+                          ? (pos?.index ?? 0) / plan.phases.length
+                          : (_elapsed.inMilliseconds /
+                                  plan.total.inMilliseconds)
+                              .clamp(0.0, 1.0),
                   backgroundColor: Colors.white24,
                   valueColor: const AlwaysStoppedAnimation(white),
                 ),
@@ -596,8 +698,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                             foregroundColor: white,
                             side: const BorderSide(color: Colors.white70)),
                         onPressed: _paused ? null : _skip,
-                        icon: const Icon(Icons.skip_next),
-                        label: const Text('Passer'),
+                        icon: Icon(open ? Icons.check : Icons.skip_next),
+                        label: Text(open ? 'Fini' : 'Passer'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -672,12 +774,20 @@ class _StepperRow extends StatelessWidget {
 }
 
 /// « Enregistrer la séance ? » : résumé des cycles, nom de l'exercice.
-/// Renvoie le nom choisi, ou null (ignorer).
+/// Renvoie le nom choisi, ou null (ignorer). Un nom d'exercice existant
+/// est signalé (les séries s'y ajoutent) ; s'il ne se compte pas en
+/// secondes, l'enregistrement est bloqué.
 class IntervalSaveDialog extends StatefulWidget {
   final IntervalLog log;
   final String initialName;
+
+  /// Historique du profil : suggestions et exercices reconnus.
+  final List<Perf> history;
   const IntervalSaveDialog(
-      {super.key, required this.log, required this.initialName});
+      {super.key,
+      required this.log,
+      required this.initialName,
+      this.history = const []});
 
   @override
   State<IntervalSaveDialog> createState() => _IntervalSaveDialogState();
@@ -696,6 +806,8 @@ class _IntervalSaveDialogState extends State<IntervalSaveDialog> {
   Widget build(BuildContext context) {
     final log = widget.log;
     final n = log.rounds.length;
+    final known = findExercise(widget.history, _name.text);
+    final blocked = known != null && !known.countsSeconds;
     return AlertDialog(
       title: const Text('Enregistrer la séance ?'),
       content: Column(
@@ -707,17 +819,21 @@ class _IntervalSaveDialogState extends State<IntervalSaveDialog> {
               '${log.config.rest > 0 && n > 1 ? ' · repos ${formatSeconds(log.config.rest)}' : ''}'),
           const SizedBox(height: 4),
           Text(
-              'Une série par cycle, en catégorie Cardio, avec le repos '
-              'choisi et le repos réellement pris.',
+              known == null
+                  ? 'Une série par cycle, en catégorie Cardio, avec le repos '
+                      'choisi et le repos réellement pris.'
+                  : 'Une série par cycle, avec le repos choisi et le repos '
+                      'réellement pris.',
               style: Theme.of(context).textTheme.bodySmall),
           const SizedBox(height: 8),
-          TextField(
-            key: const ValueKey('interval-name'),
+          ExerciseNameField(
+            fieldKey: const ValueKey('interval-name'),
             controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'Exercice'),
-            onChanged: (_) => setState(() {}),
+            suggestions: secondsExercises(widget.history),
+            label: 'Exercice',
+            onChanged: () => setState(() {}),
           ),
+          KnownExerciseHint(known: known),
         ],
       ),
       actions: [
@@ -726,12 +842,127 @@ class _IntervalSaveDialogState extends State<IntervalSaveDialog> {
             child: const Text('Ignorer')),
         FilledButton(
           key: const ValueKey('interval-save'),
-          onPressed: _name.text.trim().isEmpty
+          onPressed: _name.text.trim().isEmpty || blocked
               ? null
               : () => Navigator.pop(context, _name.text.trim()),
           child: const Text('Enregistrer'),
         ),
       ],
+    );
+  }
+}
+
+/// Nom d'exercice avec suggestions (exercices en secondes déjà faits).
+class ExerciseNameField extends StatefulWidget {
+  final TextEditingController controller;
+  final List<String> suggestions;
+  final String label;
+  final VoidCallback onChanged;
+
+  /// Clé du champ de texte lui-même (tests).
+  final Key? fieldKey;
+
+  const ExerciseNameField(
+      {super.key,
+      required this.controller,
+      required this.suggestions,
+      required this.label,
+      required this.onChanged,
+      this.fieldKey});
+
+  @override
+  State<ExerciseNameField> createState() => _ExerciseNameFieldState();
+}
+
+class _ExerciseNameFieldState extends State<ExerciseNameField> {
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RawAutocomplete<String>(
+      textEditingController: widget.controller,
+      focusNode: _focus,
+      optionsBuilder: (v) {
+        final q = v.text.trim().toLowerCase();
+        return widget.suggestions
+            .where((e) =>
+                e.toLowerCase().contains(q) && e.toLowerCase() != q)
+            .take(6);
+      },
+      onSelected: (_) => widget.onChanged(),
+      fieldViewBuilder: (context, ctrl, focus, onSubmit) => TextField(
+        key: widget.fieldKey,
+        controller: ctrl,
+        focusNode: focus,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(labelText: widget.label),
+        onChanged: (_) => widget.onChanged(),
+        onSubmitted: (_) => onSubmit(),
+      ),
+      optionsViewBuilder: (context, onSelected, options) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          elevation: 4,
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 240, maxWidth: 320),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              children: [
+                for (final o in options)
+                  ListTile(dense: true, title: Text(o), onTap: () => onSelected(o)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Sous le nom : « les cycles s'ajoutent à tes séries de Planche », ou
+/// pourquoi c'est impossible (exercice compté en Reps ou en Kg).
+class KnownExerciseHint extends StatelessWidget {
+  final KnownExercise? known;
+  const KnownExerciseHint({super.key, required this.known});
+
+  @override
+  Widget build(BuildContext context) {
+    final k = known;
+    if (k == null) return const SizedBox.shrink();
+    final ok = k.countsSeconds;
+    final color = ok ? Colors.green.shade700 : Theme.of(context).colorScheme.error;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(ok ? Icons.check_circle : Icons.error_outline,
+              size: 18, color: color),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              ok
+                  ? 'Exercice connu : les cycles s\'ajoutent à tes séries de '
+                      '« ${k.name} » (${k.categorie}'
+                      '${Perf.isPlancheName(k.name) ? ', ${k.last.variante} · ${k.last.forme}, effort calculé' : ''}).'
+                  : '« ${k.name} » se compte en ${k.unite} : le minuteur '
+                      'enregistre des secondes. Choisis un autre nom.',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: color),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

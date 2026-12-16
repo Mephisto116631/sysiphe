@@ -50,7 +50,13 @@ const kHelp = <HelpSection>[
         'rallonge, le temps que ce niveau devienne facile.',
     'Minuteur (icône chrono en haut de la Saisie) : HIIT, Tabata ou tes '
         'propres durées. À la fin (ou si tu arrêtes), enregistre la séance : '
-        'une série par cycle, en Cardio, avec le repos choisi et le repos pris.',
+        'une série par cycle, avec le repos choisi et le repos pris.',
+    'Exercice « Libre » (− sous 5 s, ou le préréglage) : le temps monte, '
+        'appuie sur « Fini » à la fin de chaque série ; le repos reste minuté.',
+    'Donne au minuteur le nom d\'un exercice déjà fait (ex. Planche) : ses '
+        'cycles s\'ajoutent à tes séries du jour, avec sa catégorie (et pour la '
+        'planche, la variante de la dernière fois et l\'effort). Sinon : '
+        'Cardio. Un exercice compté en Reps ou en Kg ne peut pas être pris.',
   ]),
   HelpSection(Icons.accessibility_new, 'La planche', [
     'Réglages → Exercices → Planche : active ou désactive la planche pour ton '
