@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/course.dart';
@@ -127,7 +128,7 @@ class _CourseScreenState extends State<CourseScreen> {
       _finished = null;
       _t.reset();
       notifyDataChanged(); // Calendrier, Stats, Records
-      _load();
+      unawaited(_load());
     } catch (e) {
       if (mounted) showSnack(context, errorText(e));
     } finally {
@@ -288,7 +289,7 @@ class _CourseScreenState extends State<CourseScreen> {
         builder: (_) => CourseDetailPage(course: c, ops: _ops)));
     if (deleted == true) {
       notifyDataChanged();
-      _load();
+      unawaited(_load());
     }
   }
 

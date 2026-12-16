@@ -282,7 +282,7 @@ class _SaisieScreenState extends State<SaisieScreen>
         await SupabaseService.instance.updatePerfValue(existing.id!, e.value,
             effortPondere: _effortWith(existing, e.value));
         await _loadTodayPerfs();
-        _loadHistory();
+        unawaited(_loadHistory());
         _snack('$ex · série ${existing.serie} corrigée ✓');
         return true;
       } catch (err) {
@@ -316,7 +316,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       );
       final sent = await SupabaseService.instance.savePerfs([done]);
       await _loadTodayPerfs();
-      _loadHistory();
+      unawaited(_loadHistory());
       _snack(newPr
           ? '🏆 $ex : nouveau record en série (${_num(e.value)})'
           : sent
@@ -587,7 +587,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       if (!mounted) return;
       setState(() => _history = all);
       _rescheduleReminders();
-      _maybeStreakPopup();
+      unawaited(_maybeStreakPopup());
     } catch (e, s) {
       // Non bloquant : indicateurs masqués.
       logError(e, s, 'saisie.indicateurs');
@@ -629,7 +629,7 @@ class _SaisieScreenState extends State<SaisieScreen>
         _assistables = a is List ? a.map((e) => '$e'.trim()).toSet() : {};
       });
       if (_history.isNotEmpty) _rescheduleReminders();
-      if (settings['weight'] == null) _askWeight();
+      if (settings['weight'] == null) unawaited(_askWeight());
     }
   }
 
@@ -731,8 +731,8 @@ class _SaisieScreenState extends State<SaisieScreen>
     await _flushPending();
     if (!mounted) return;
     setState(() => _date = day);
-    _loadTodayPerfs();
-    _loadPrevious();
+    unawaited(_loadTodayPerfs());
+    unawaited(_loadPrevious());
   }
 
   bool get _isToday {
@@ -753,7 +753,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     try {
       await SupabaseService.instance.deleteSession(widget.userId, _date);
       await _loadTodayPerfs();
-      _loadHistory();
+      unawaited(_loadHistory());
       _snack('Séance du $label supprimée');
     } catch (e) {
       _snack('Erreur : $e', error: true);
@@ -798,8 +798,8 @@ class _SaisieScreenState extends State<SaisieScreen>
     );
     if (picked != null && picked != _date) {
       setState(() => _date = picked);
-      _loadTodayPerfs();
-      _loadPrevious();
+      unawaited(_loadTodayPerfs());
+      unawaited(_loadPrevious());
     }
   }
 
@@ -866,7 +866,7 @@ class _SaisieScreenState extends State<SaisieScreen>
           await SupabaseService.instance.updatePerfValue(existing.id!, v,
               effortPondere: _effortWith(existing, v));
           await _loadTodayPerfs();
-          _loadHistory();
+          unawaited(_loadHistory());
           _snack('Série ${existing.serie} corrigée ✓');
         } catch (e) {
           if (mounted) setState(() => _saving = false);
@@ -927,7 +927,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       } else if (mounted) {
         setState(() => _serie = _doneToday(exercice) + 1);
       }
-      _loadHistory();
+      unawaited(_loadHistory());
       _snack(newPr
           ? '🏆 Nouveau record en série : ${_num(best)} (ancien : ${_num(ins.prSerie)})'
           : !sent
@@ -1004,7 +1004,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     try {
       await SupabaseService.instance.updatePerf(p.id!, patch);
       await _loadTodayPerfs();
-      _loadHistory();
+      unawaited(_loadHistory());
     } catch (e) {
       _snack('Erreur : $e', error: true);
     }
@@ -1018,7 +1018,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     try {
       await SupabaseService.instance.deletePerf(id);
       await _loadTodayPerfs();
-      _loadHistory();
+      unawaited(_loadHistory());
     } catch (e) {
       _snack('Erreur : $e', error: true);
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_flavor.dart';
 import '../app_version.dart';
@@ -152,7 +153,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Ouvre une sous-page puis rafraîchit les résumés au retour.
   Future<void> _open(Widget page) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-    _load();
+    unawaited(_load());
   }
 
   Future<void> _logout() async {
@@ -165,10 +166,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await SupabaseService.instance.signOut();
     }
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
+    unawaited(Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const ProfileScreen()),
       (_) => false,
-    );
+    ));
   }
 
   @override
@@ -336,7 +337,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   secondary: const Icon(Icons.directions_run,
                       color: Colors.deepOrange),
                   title: const Text('Module Course (GPS)'),
-                  subtitle: Text(kCourse
+                  subtitle: const Text(kCourse
                       ? 'Activé · désactiver installe la version sans course'
                       : 'Suivi GPS des courses · tes données restent'),
                   value: kCourse,

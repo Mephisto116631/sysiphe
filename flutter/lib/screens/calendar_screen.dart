@@ -619,7 +619,7 @@ class _NextSession extends StatelessWidget {
 /// séances (chaque exercice comparé à sa propre moyenne).
 class BestRest extends StatelessWidget {
   final List<Perf> perfs;
-  const BestRest({required this.perfs});
+  const BestRest({super.key, required this.perfs});
 
   static String _pct(double s) {
     final d = ((s - 1) * 100).round();

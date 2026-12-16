@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,7 +63,7 @@ void main() {
         ctx = c;
         return const SizedBox();
       })));
-      showNewsIfUpdated(ctx, current: '2.21.0+50');
+      unawaited(showNewsIfUpdated(ctx, current: '2.21.0+50'));
       await t.pumpAndSettle();
       expect(find.text('Quoi de neuf ? 🎉'), findsOneWidget);
       expect(find.text('Nouveautés et mode d\'emploi'), findsOneWidget);
@@ -70,12 +71,12 @@ void main() {
       expect(find.text('Tes réglages en un fichier'), findsNothing); // déjà vue
       await t.tap(find.text('Super !'));
       await t.pumpAndSettle();
-      showNewsIfUpdated(ctx, current: '2.21.0+50');
+      unawaited(showNewsIfUpdated(ctx, current: '2.21.0+50'));
       await t.pumpAndSettle();
       expect(find.text('Quoi de neuf ? 🎉'), findsNothing);
       // Build local : jamais.
       SharedPreferences.setMockInitialValues({});
-      showNewsIfUpdated(ctx, current: 'dev');
+      unawaited(showNewsIfUpdated(ctx, current: 'dev'));
       await t.pumpAndSettle();
       expect(find.text('Quoi de neuf ? 🎉'), findsNothing);
     });

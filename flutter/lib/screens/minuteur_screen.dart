@@ -161,15 +161,15 @@ class _MinuteurScreenState extends State<MinuteurScreen>
 
   Future<void> _finish() async {
     _tick?.cancel();
-    WakelockPlus.disable();
+    unawaited(WakelockPlus.disable());
     // Écran éteint : la notification « Terminé » reste jusqu'au retour.
-    TimerAlerts.cancelIfForeground();
+    unawaited(TimerAlerts.cancelIfForeground());
     setState(() {
       _running = false;
       _done = true;
     });
     for (var i = 0; i < 3; i++) {
-      HapticFeedback.heavyImpact();
+      unawaited(HapticFeedback.heavyImpact());
       await Future.delayed(const Duration(milliseconds: 250));
     }
     await _offerSave();
@@ -269,8 +269,8 @@ class _MinuteurScreenState extends State<MinuteurScreen>
 
   Future<void> _stop() async {
     _tick?.cancel();
-    WakelockPlus.disable();
-    TimerAlerts.cancelAll();
+    unawaited(WakelockPlus.disable());
+    unawaited(TimerAlerts.cancelAll());
     // Arrêt en cours de séance : la phase en cours compte (cycle entamé).
     if (_running) {
       _endPhase();
@@ -345,7 +345,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
         if (didPop) return;
         if (await _confirmStop() && mounted) {
           await _stop();
-          if (mounted) Navigator.of(context).pop();
+          if (context.mounted) Navigator.of(context).pop();
         }
       },
       child: _running || _done ? _runningView() : _configView(),
@@ -613,7 +613,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
                             foregroundColor: white,
                             side: const BorderSide(color: Colors.white70)),
                         onPressed: () async {
-                          if (await _confirmStop()) _stop();
+                          if (await _confirmStop()) await _stop();
                         },
                         child: const Icon(Icons.stop, semanticLabel: 'Arrêter'),
                       ),

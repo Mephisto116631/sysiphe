@@ -128,6 +128,20 @@ streamlit run app.py
 
 Prérequis : Flutter 3.24 (Dart 3.5), Java 17 et Android SDK pour construire l'APK, Python 3.11+.
 
+### Conventions (app)
+
+- **Langue** : le code (classes, méthodes, variables) en anglais, le **métier** en français quand c'est le mot de la
+  base ou de l'interface (`exercice`, `variante`, `serie`, `effortPondere`…). Les textes affichés, les commentaires
+  et les messages de commit en français. Les noms existants (`renameExercice`…) restent : on applique la règle aux
+  nouveaux fichiers et quand on touche une fonction.
+- **Analyse** : `flutter analyze` doit afficher « No issues found » (règles strictes dans
+  `flutter/analysis_options.yaml`, la CI échoue à la moindre remarque). Un `Future` lancé sans l'attendre est
+  marqué `unawaited(...)`.
+- **Erreurs** : jamais de `catch` vide ; une erreur non bloquante passe par `logError(e, s, 'domaine.action')`
+  (`lib/services/error_log.dart`), consultable dans Réglages → Mode d'emploi → Journal des erreurs.
+- **Version** : toute PR qui touche l'app augmente `version:` dans `flutter/pubspec.yaml` (vérifié par la CI) et
+  ajoute, si l'utilisateur voit un changement, une entrée dans `lib/models/changelog.dart`.
+
 ## Publier une version
 
 1. Ouvre une PR. La CI (`ci.yml`) lance `flutter analyze`, `flutter test`, un build APK de vérification,

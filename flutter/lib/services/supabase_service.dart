@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models/avatar.dart';
 import '../models/body.dart';
 import '../models/course.dart';
+import '../models/csv.dart';
 import '../models/profile.dart';
 import '../models/perf.dart';
 import '../models/rest_advice.dart';
@@ -51,13 +52,21 @@ class SupabaseService {
             .select()
             .timeout(_timeout);
         final rows = res as List;
-        return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
+        return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first as Map);
       case 'update':
         final d = {...op.data}..remove('id');
-        await _db.from('perfs').update(d).eq('id', op.data['id']).timeout(_timeout);
+        await _db
+            .from('perfs')
+            .update(d)
+            .eq('id', op.data['id'] as Object)
+            .timeout(_timeout);
         return null;
       case 'delete':
-        await _db.from('perfs').delete().eq('id', op.data['id']).timeout(_timeout);
+        await _db
+            .from('perfs')
+            .delete()
+            .eq('id', op.data['id'] as Object)
+            .timeout(_timeout);
         return null;
       case 'course_insert':
         final res = await _db
@@ -66,12 +75,12 @@ class SupabaseService {
             .select()
             .timeout(_timeout);
         final rows = res as List;
-        return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first);
+        return rows.isEmpty ? null : Map<String, dynamic>.from(rows.first as Map);
       case 'course_delete':
         await _db
             .from('courses')
             .delete()
-            .eq('id', op.data['id'])
+            .eq('id', op.data['id'] as Object)
             .timeout(_timeout);
         return null;
     }
@@ -165,16 +174,11 @@ class SupabaseService {
       'categorie', 'variante', 'forme', 'elastique', 'tension', 'ecartement',
       'effort_pondere'
     ];
-    String q(Object? v) {
-      final t = v?.toString() ?? '';
-      return t.contains(RegExp(r'[",;\n]')) ? '"${t.replaceAll('"', '""')}"' : t;
-    }
-
     final sb = StringBuffer('profil,${cols.join(',')}\n');
     for (final r in data.cast<Map<String, dynamic>>()) {
       sb.writeln([
-        q(names[r['user_id']] ?? r['user_id']),
-        for (final c in cols) q(r[c]),
+        csvCell(names[r['user_id']] ?? r['user_id']),
+        for (final c in cols) csvCell(r[c]),
       ].join(','));
     }
     return (sb.toString(), data.length);
@@ -281,7 +285,7 @@ class SupabaseService {
           .timeout(_timeout);
       final rows = res as List;
       if (rows.isNotEmpty) {
-        _offline.addCourse(c.userId, Map<String, dynamic>.from(rows.first));
+        _offline.addCourse(c.userId, Map<String, dynamic>.from(rows.first as Map));
       }
       SyncService.instance.markOnline();
       return true;

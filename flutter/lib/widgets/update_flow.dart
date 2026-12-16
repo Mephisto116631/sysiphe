@@ -25,7 +25,7 @@ Future<void> checkAndOfferUpdate(BuildContext context, {bool silent = false}) as
   if (!context.mounted) return;
   if (info == null) {
     if (!silent) {
-      messenger.showSnackBar(SnackBar(
+      messenger.showSnackBar(const SnackBar(
           content: Text(kAppVersion == 'dev'
               ? 'Build de développement : mise à jour désactivée'
               : 'Sysiphe est à jour ($kAppVersion)'),

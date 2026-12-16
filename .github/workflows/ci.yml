@@ -32,8 +32,8 @@ jobs:
           cache: true
 
       - run: flutter pub get
-      # Échoue sur les erreurs et avertissements, pas sur les remarques de style.
-      - run: flutter analyze --no-fatal-infos
+      # Échoue à la moindre remarque (règles strictes : analysis_options.yaml).
+      - run: flutter analyze
       # Couverture publiée en artefact (coverage/lcov.info) : pour suivre son
       # évolution, pas pour viser un chiffre.
       - run: flutter test --coverage

@@ -79,7 +79,7 @@ class _AppPageState extends State<AppPage> {
                   leading: const Icon(Icons.system_update,
                       color: AppTheme.primaryBlue),
                   title: const Text('Mises à jour'),
-                  subtitle: Text('Version $kAppVersion · vérifier'),
+                  subtitle: const Text('Version $kAppVersion · vérifier'),
                   trailing: const Icon(Icons.chevron_right,
                       color: AppTheme.textSecondary),
                   onTap: () => checkAndOfferUpdate(context),
@@ -88,10 +88,10 @@ class _AppPageState extends State<AppPage> {
                   key: const ValueKey('switch-flavor'),
                   leading: const Icon(Icons.directions_run,
                       color: Colors.deepOrange),
-                  title: Text(kCourse
+                  title: const Text(kCourse
                       ? 'Revenir à la version sans course'
                       : 'Activer le module Course'),
-                  subtitle: Text(kCourse
+                  subtitle: const Text(kCourse
                       ? 'Module Course installé (GPS, carte). Les données '
                           'restent.'
                       : 'Suivi GPS des courses : installe la version avec '

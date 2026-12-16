@@ -16,8 +16,10 @@ class RestTaken {
   bool get skipped => planned - actual > 10;
 
   @override
-  bool operator ==(Object o) =>
-      o is RestTaken && o.actual == actual && o.planned == planned;
+  bool operator ==(Object other) =>
+      other is RestTaken &&
+      other.actual == actual &&
+      other.planned == planned;
   @override
   int get hashCode => Object.hash(actual, planned);
   @override
