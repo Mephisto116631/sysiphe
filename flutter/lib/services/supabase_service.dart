@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../models/avatar.dart';
@@ -23,10 +24,18 @@ const kModelKeys = [
 
 class SupabaseService {
   static SupabaseService? _instance;
-  static SupabaseService get instance => _instance ??= SupabaseService._();
-  SupabaseService._();
+  static SupabaseService get instance =>
+      _instance ??= SupabaseService(Supabase.instance.client);
 
-  final _db = Supabase.instance.client;
+  /// Remplace le service partagé (tests : client HTTP factice).
+  @visibleForTesting
+  static set instance(SupabaseService s) => _instance = s;
+
+  /// [db] est injecté : l'app passe le client de Supabase.initialize, les
+  /// tests un SupabaseClient branché sur un faux serveur HTTP.
+  SupabaseService(this._db);
+
+  final SupabaseClient _db;
 
   // ─── Mode hors ligne ──────────────────────────────────────────────────────
   // Les lectures réussies sont copiées sur le téléphone (OfflineStore) ; sans
