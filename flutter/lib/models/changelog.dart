@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.34.0', '16 déc. 2026', 'Plus solide en coulisses', [
+    '📶 Les séries enregistrées sans réseau sont mieux vérifiées : même si '
+        'la connexion coupe pendant l\'envoi, elles ne sont jamais comptées '
+        'deux fois.',
+    '📄 Export CSV (admin) : un nom d\'exercice qui commence par = + - ou @ '
+        's\'affiche tel quel dans Excel ou Google Sheets, sans être pris pour '
+        'une formule.',
+  ]),
   ChangelogEntry('2.33.0', '16 déc. 2026', 'PIN mieux protégé, journal des erreurs', [
     '🔐 Ton PIN est gardé sur le serveur sous une forme bien plus difficile '
         'à retrouver. Rien à refaire : ton PIN reste le même.',

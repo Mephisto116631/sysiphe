@@ -288,7 +288,10 @@ Détail et suite du plan : [`docs/REVUE_CODE.md`](docs/REVUE_CODE.md).
 - [x] CI : actions épinglées par SHA, secrets par `env:`, keystore effacé même en cas d'échec, couverture des tests
 - [ ] **Toi** : après la fusion, vérifier que la publication de la v2.33.0 passe (workflow modifié), installer la
       mise à jour et confirmer qu'un PIN est toujours accepté (changer de profil puis revenir)
-- [ ] Suite du plan (« Au fil de l'eau ») dans `docs/REVUE_CODE.md`
+- [x] App v2.34.0 (« Au fil de l'eau ») : analyse stricte sans remarque (CI bloquante), `SupabaseService` découpé en
+      dépôts, tests de la file hors ligne contre un faux serveur (dont « réponse perdue → pas de doublon »), écran
+      clair si la configuration manque, export CSV sans formules
+- [ ] Sortir l'état du Chrono puis de la Saisie dans des contrôleurs testables (M4, 2ᵉ partie, reporté)
 
 ## Module Course GPS (24/11, v2.18.0)
 
