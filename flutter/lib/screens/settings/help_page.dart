@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../app_flavor.dart';
+import '../../app_version.dart';
+import '../../services/error_log.dart';
 import '../../theme.dart';
 
 /// Une rubrique du mode d'emploi.
@@ -155,8 +158,89 @@ class HelpPage extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.bug_report_outlined),
+              title: const Text('Journal des erreurs'),
+              subtitle: Text(_errorsSubtitle(ErrorLog.instance.entries.length)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => const ErrorLogPage())),
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+String _errorsSubtitle(int n) => switch (n) {
+      0 => 'Aucune erreur notée',
+      1 => '1 erreur notée',
+      _ => '$n erreurs notées',
+    };
+
+/// Les dernières erreurs notées par l'app, à copier pour un signalement.
+class ErrorLogPage extends StatefulWidget {
+  const ErrorLogPage({super.key});
+
+  @override
+  State<ErrorLogPage> createState() => _ErrorLogPageState();
+}
+
+class _ErrorLogPageState extends State<ErrorLogPage> {
+  @override
+  Widget build(BuildContext context) {
+    final entries = ErrorLog.instance.entries;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Journal des erreurs'),
+        actions: [
+          IconButton(
+            tooltip: 'Copier',
+            icon: const Icon(Icons.copy),
+            onPressed: entries.isEmpty
+                ? null
+                : () async {
+                    await Clipboard.setData(ClipboardData(
+                        text: 'Sysiphe $kAppVersion\n'
+                            '${ErrorLog.instance.asText()}'));
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('Journal copié')));
+                  },
+          ),
+          IconButton(
+            tooltip: 'Effacer',
+            icon: const Icon(Icons.delete_outline),
+            onPressed: entries.isEmpty
+                ? null
+                : () async {
+                    await ErrorLog.instance.clear();
+                    if (mounted) setState(() {});
+                  },
+          ),
+        ],
+      ),
+      body: entries.isEmpty
+          ? const Center(child: Text('Aucune erreur notée.'))
+          : ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: entries.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (_, i) {
+                final e = entries[i];
+                return ListTile(
+                  dense: true,
+                  title: Text(e.where),
+                  subtitle: Text(
+                      '${e.at.toLocal().toString().split('.').first}\n'
+                      '${e.message}'),
+                  isThreeLine: true,
+                );
+              },
+            ),
     );
   }
 }

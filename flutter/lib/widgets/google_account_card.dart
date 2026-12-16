@@ -4,6 +4,7 @@ import '../services/google_account.dart';
 import '../services/session_store.dart';
 import '../services/supabase_service.dart';
 import '../theme.dart';
+import '../services/error_log.dart';
 
 /// Réglages → Compte Google : associer les profils de ce téléphone à un
 /// compte Google (pour les retrouver sans PIN sur un autre téléphone ou sur
@@ -24,7 +25,9 @@ class _GoogleAccountCardState extends State<GoogleAccountCard> {
     super.initState();
     try {
       _email = GoogleAccount.currentEmail;
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'google.email');
+    }
   }
 
   Future<void> _link() async {
@@ -34,7 +37,9 @@ class _GoogleAccountCardState extends State<GoogleAccountCard> {
     String? email;
     try {
       email = GoogleAccount.currentEmail;
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'google.email_apres_liaison');
+    }
     setState(() {
       _busy = false;
       _email = email;

@@ -37,7 +37,7 @@ class Profile {
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
         id: json['id'] as String,
         name: json['name'] as String? ?? 'Profil',
-        hasPin: json['has_pin'] as bool? ?? (json['pin_hash'] != null),
+        hasPin: json['has_pin'] as bool? ?? false,
         isMember: json['is_member'] as bool? ?? false,
         lastLogin: json['last_login'] != null
             ? DateTime.tryParse(json['last_login'] as String)

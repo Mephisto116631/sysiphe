@@ -7,6 +7,7 @@ export '../services/chrono_fx.dart' show kChronoSoundKey, kChronoSoundModeKey;
 import '../services/rest_timer.dart';
 import '../services/timer_alerts.dart';
 import '../theme.dart';
+import '../services/error_log.dart';
 
 /// Clé du réglage « départ dans X s » (préférence de l'appareil).
 const kChronoPreKey = 'chrono_pre_seconds';
@@ -236,13 +237,17 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     setState(() => _pre = v);
     try {
       (await SharedPreferences.getInstance()).setInt(kChronoPreKey, v);
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'chrono.pref_preparation');
+    }
   }
 
   Future<void> _savePref(String k, bool v) async {
     try {
       (await SharedPreferences.getInstance()).setBool(k, v);
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'chrono.pref');
+    }
   }
 
   /// Voix → bips → muet → voix.
@@ -258,7 +263,9 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
     try {
       (await SharedPreferences.getInstance())
           .setInt(chronoSetsKey(widget.exercice), v);
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'chrono.pref_series');
+    }
   }
 
   // ---------------------------------------------------------- plein écran
@@ -298,7 +305,9 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
       final p = await SharedPreferences.getInstance();
       await p.setInt(chronoTargetKey(widget.exercice), v);
       await p.setInt(kChronoTargetKey, v); // défaut des nouveaux exercices
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'chrono.pref_objectif');
+    }
   }
 
   Future<int?> _ask(String title, int current, {required bool allowZero}) {

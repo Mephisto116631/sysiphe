@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:crypto/crypto.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:intl/intl.dart';
 import '../models/avatar.dart';
@@ -11,6 +10,7 @@ import '../models/rest_advice.dart';
 import 'offline_store.dart';
 import 'sync_service.dart';
 import 'ui_prefs.dart';
+import 'error_log.dart';
 
 /// Coefficients du modèle de la planche (communs à tous les profils).
 const kModelKeys = [
@@ -92,46 +92,27 @@ class SupabaseService {
         );
   }
 
-  /// true si une session est disponible ; false si elle ne peut pas être
-  /// ouverte (connexions anonymes désactivées côté Supabase, réseau…).
-  /// Dans ce cas, l'app reprend l'ancien fonctionnement au lieu de bloquer :
-  /// possible tant que la RLS n'est pas activée (étape 2 du PLAN). Dès que la
-  /// session redevient possible, on repasse automatiquement par le serveur.
-  Future<bool> _hasSession() async {
-    try {
-      await ensureSession();
-      return _db.auth.currentSession != null;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  String _sha256(String input) => sha256.convert(utf8.encode(input)).toString();
-
   /// Ferme la session (« Changer de profil »). Erreurs réseau ignorées : la
   /// session locale est supprimée de toute façon.
   Future<void> signOut() async {
     try {
       await _db.auth.signOut();
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'session.deconnexion');
+    }
   }
 
   // ─── Profils ──────────────────────────────────────────────────────────────
 
+  // Toutes les opérations de profil passent par les RPC du serveur, avec la
+  // session de l'appareil. Sans session (réseau absent…), ensureSession()
+  // lève une erreur : l'appelant l'affiche ou réessaie plus tard. Aucun
+  // repli local (supprimé en v2.32.2 : il ne fonctionnait plus depuis la RLS).
+
   /// Profils pour l'écran de connexion (RPC : le hash du PIN n'est pas
   /// exposé ; is_member indique si cet appareil est déjà rattaché).
   Future<List<Profile>> getProfiles() async {
-    if (!await _hasSession()) {
-      // Repli de transition : lecture directe (hash lu mais non affiché).
-      final rows = await _db
-          .from('profiles')
-          .select('id, name, pin_hash, last_login')
-          .order('last_login', ascending: false, nullsFirst: false)
-          .order('created_at', ascending: true);
-      return (rows as List)
-          .map((j) => Profile.fromJson(j as Map<String, dynamic>))
-          .toList();
-    }
+    await ensureSession();
     final res = await _db.rpc('list_profiles');
     return (res as List)
         .map((j) => Profile.fromJson(j as Map<String, dynamic>))
@@ -141,15 +122,7 @@ class SupabaseService {
   /// Vérifie le PIN côté serveur et rattache cet appareil au profil.
   /// [pin] null pour un profil sans PIN.
   Future<ClaimResult> claimProfile(String profileId, {String? pin}) async {
-    if (!await _hasSession()) {
-      // Repli de transition : vérification locale, comme en v2.1.
-      final p = (pin ?? '').trim();
-      final q = _db.from('profiles').select('id').eq('id', profileId);
-      final rows = p.isEmpty
-          ? await q.isFilter('pin_hash', null)
-          : await q.eq('pin_hash', _sha256(p));
-      return (rows as List).isNotEmpty ? ClaimResult.ok : ClaimResult.badPin;
-    }
+    await ensureSession();
     final res = await _db.rpc('claim_profile',
         params: {'p_profile': profileId, 'p_pin': pin?.trim()});
     return switch (res as String?) {
@@ -159,10 +132,11 @@ class SupabaseService {
     };
   }
 
-  /// Cet appareil a-t-il déjà accès au profil ?
+  /// Cet appareil a-t-il déjà accès au profil ? Sans session ni réseau,
+  /// lève une erreur (jamais « oui » par défaut) : l'appelant ne redemande
+  /// pas le PIN et vérifiera à la prochaine ouverture.
   Future<bool> isMember(String profileId) async {
-    // Sans session, pas de rattachement possible : ne pas redemander le PIN.
-    if (!await _hasSession()) return true;
+    await ensureSession();
     final res = await _db
         .rpc('is_profile_member', params: {'p_profile': profileId});
     return res == true;
@@ -171,8 +145,8 @@ class SupabaseService {
   /// Rôle du profil, lu par le serveur (« admin » seulement si cet appareil
   /// est rattaché à un profil admin). Faux hors ligne ou en cas d'erreur.
   Future<bool> isAdmin(String profileId) async {
-    if (!await _hasSession()) return false;
     try {
+      await ensureSession();
       final res =
           await _db.rpc('profile_role', params: {'p_profile': profileId});
       return res == 'admin';
@@ -208,18 +182,7 @@ class SupabaseService {
 
   /// Crée un profil (PIN facultatif) rattaché à cet appareil et le renvoie.
   Future<Profile> createProfile(String name, {String? pin}) async {
-    if (!await _hasSession()) {
-      final row = await _db
-          .from('profiles')
-          .insert({
-            'name': name.trim(),
-            if (pin != null && pin.trim().isNotEmpty)
-              'pin_hash': _sha256(pin.trim()),
-          })
-          .select('id, name, pin_hash, last_login')
-          .single();
-      return Profile.fromJson(row);
-    }
+    await ensureSession();
     final id = await _db.rpc('create_profile', params: {
       'p_name': name.trim(),
       'p_pin': (pin == null || pin.trim().isEmpty) ? null : pin.trim(),
@@ -273,7 +236,9 @@ class SupabaseService {
     try {
       await _db.from('profiles').update(
           {'last_login': DateTime.now().toIso8601String()}).eq('id', profileId);
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'profil.derniere_connexion');
+    }
   }
 
   // ─── Courses (module Course, version sysiphe-course.apk) ──────────────────
@@ -692,7 +657,9 @@ class SupabaseService {
       try {
         final c = await UiPrefs.getString(key);
         if (c != null) row = (jsonDecode(c) as Map?)?.cast<String, dynamic>();
-      } catch (_) {}
+      } catch (e, s) {
+        logError(e, s, 'modele.copie_locale');
+      }
     }
     final v = row?['value'];
     if (v is! Map) return null;
@@ -838,12 +805,7 @@ class SupabaseService {
   }
 
   Future<void> setPin(String profileId, String pin) async {
-    if (!await _hasSession()) {
-      await _db
-          .from('profiles')
-          .update({'pin_hash': _sha256(pin.trim())}).eq('id', profileId);
-      return;
-    }
+    await ensureSession();
     await _db.rpc('set_profile_pin',
         params: {'p_profile': profileId, 'p_pin': pin.trim()});
   }

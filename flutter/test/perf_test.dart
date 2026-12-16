@@ -164,6 +164,12 @@ void main() {
     expect(p.lastLogin, isNotNull);
   });
 
+  test('Profile.fromJson : sans has_pin, pas de PIN (le hash n\'est jamais lu)', () {
+    final p = Profile.fromJson({'id': 'x', 'name': 'Dilbert', 'pin_hash': 'abc'});
+    expect(p.hasPin, isFalse);
+    expect(p.isMember, isFalse);
+  });
+
   test('Profile.initials : emoji entier, espaces multiples, nom vide', () {
     Profile p(String n) => Profile(id: 'x', name: n, hasPin: false);
     expect(p('Dilbert 🐶').initials, 'D🐶'); // emoji non coupé

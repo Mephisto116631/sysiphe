@@ -65,12 +65,12 @@ répondent **400**, et l'app reste bloquée sur un chargement infini.
         appliquée) : le compte Google reçoit les profils du téléphone, existant ou non. Ailleurs : « Se connecter avec
         Google » (écran des profils, site web) → profils associés sans PIN
   - [ ] **Toi** : associer ton compte Google sur le téléphone, puis tester « Se connecter avec Google » sur le site
-- [ ] `user_settings.user_id` pointe sur `auth.users` : les profils « Dilbert 🐶 » et « Profil 3 » ne peuvent pas
+- [x] `user_settings.user_id` pointe sur `auth.users` : les profils « Dilbert 🐶 » et « Profil 3 » ne peuvent pas
       enregistrer de réglages (violation de clé étrangère). → Faire pointer la clé sur `profiles(id)`
-      → correctif testé sur la base (17/11), **à appliquer par toi** : `supabase/a_appliquer/README.md`
-- [ ] Harmoniser les catégories en base (`Force isométrique `, `Gainage`, `Force Iso`) : migration SQL
+      → clé retirée le 24/11, puis pointée sur `profiles(id)` le 16/12 (`20261216110552_reglages_profils_categories`)
+- [x] Harmoniser les catégories en base (`Force isométrique `, `Gainage`, `Force Iso`) : migration SQL
       → même fichier que ci-dessus : `Force isométrique ` (1 série) → `Force Iso` ; `Gainage` gardé (abdos tenus
-      en secondes, distincts des abdos en reps)
+      en secondes, distincts des abdos en reps) — appliqué le 16/12
 - [x] Hachage du PIN : `strip()` aussi à la vérification côté web, comme à l'enregistrement et dans Flutter
 - [x] `SETUP.md` réécrit avec le schéma réel de production (3 tables, toutes les colonnes)
 
@@ -202,7 +202,7 @@ qui ne sont plus lues par aucun code : elles trahissent des fonctions d'**avant 
       « Automatically delete head branches », puis supprimer les 15 branches de la page Branches sauf `main`.
       Rien n'est perdu : tout est fusionné ou repris (vérifié le 17/11 ; seul le message de blocage PIN de
       `feat/saisie-pct` manquait, repris dans la v2.7.0)
-- [ ] **Toi** : appliquer `supabase/a_appliquer/20261117_reglages_profils_categories.sql` (marche à suivre dans le README du dossier)
+- [x] Appliquer `supabase/a_appliquer/20261117_reglages_profils_categories.sql` — appliqué par Claude le 16/12
 - [x] Site web en **consultation seule** (décision du 17/11) : page Saisie retirée, réglages en lecture,
       création de profil / de compte retirée, toute écriture refusée dans `supabase_io.py` (`LECTURE_SEULE`)
 - [x] Renommage en **Thésée** : noms affichés (app, site, Release, export, sauvegardes) et README réécrit en page
@@ -280,7 +280,15 @@ Détail et suite du plan : [`docs/REVUE_CODE.md`](docs/REVUE_CODE.md).
 - [ ] **Toi** : recopier `backup/google-drive/Code.gs` dans Apps Script, lancer `sauvegarder()`, vérifier les 7
       fichiers dans Drive ; supprimer (ou laisser purger sous 60 jours) les anciens `profiles-….csv`, qui
       contiennent encore les empreintes de PIN
-- [ ] Suite du plan (« Ensuite », « Au fil de l'eau ») dans `docs/REVUE_CODE.md`
+- [x] Base Supabase (appliqué par Claude, testé avant en transaction annulée) : clé `user_settings → profiles`,
+      catégorie `Force isométrique ` → `Force Iso`, PIN en **bcrypt** (empreintes converties, aucun PIN à
+      ressaisir), `log_weight_change()` plus appelable en RPC
+- [x] App v2.33.0 : replis de transition supprimés (dépendance `crypto` retirée), journal des erreurs
+      (Réglages → Mode d'emploi), plus aucun `catch` vide
+- [x] CI : actions épinglées par SHA, secrets par `env:`, keystore effacé même en cas d'échec, couverture des tests
+- [ ] **Toi** : après la fusion, vérifier que la publication de la v2.33.0 passe (workflow modifié), installer la
+      mise à jour et confirmer qu'un PIN est toujours accepté (changer de profil puis revenir)
+- [ ] Suite du plan (« Au fil de l'eau ») dans `docs/REVUE_CODE.md`
 
 ## Module Course GPS (24/11, v2.18.0)
 

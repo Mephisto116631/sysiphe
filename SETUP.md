@@ -14,7 +14,7 @@ Sur la base existante, tout est déjà en place : rien à exécuter, sauf ce qui
 CREATE TABLE IF NOT EXISTS profiles (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name       TEXT NOT NULL UNIQUE,
-    pin_hash   TEXT,                         -- empreinte du PIN (pin_digest), NULL = pas de PIN
+    pin_hash   TEXT,                         -- empreinte bcrypt du PIN (pin_digest), NULL = pas de PIN
     last_login TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT now()
 );
@@ -81,11 +81,11 @@ Le SQL complet est dans `supabase/migrations/` (étape 1 : `profile_auth_step1`,
 
 ---
 
-## 3. Clé étrangère de `user_settings` — ⚠️ correctif prêt, à appliquer
+## 3. Clé étrangère de `user_settings` — ✅ corrigé (16/12/2026)
 
-En production, `user_settings.user_id` référence `auth.users(id)` au lieu de `profiles(id)`. Un profil
-qui n'a pas de compte Supabase du même id (« Dilbert 🐶 », « Profil 3 ») ne peut donc pas enregistrer
-ses réglages. Le correctif, testé sur la base, est dans `supabase/a_appliquer/` avec sa marche à suivre.
+`user_settings.user_id` référençait `auth.users(id)` : un profil sans compte Supabase du même id ne pouvait
+pas enregistrer ses réglages. La clé a été retirée le 24/11 (`20261124120000_user_settings_sans_auth`), puis
+pointée sur `profiles(id)` avec suppression en cascade le 16/12 (`20261216110552_reglages_profils_categories`).
 
 ---
 

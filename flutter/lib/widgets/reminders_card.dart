@@ -6,6 +6,7 @@ import '../services/timer_alerts.dart';
 import '../services/ui_prefs.dart';
 import '../screens/settings/common.dart' show errorText;
 import '../theme.dart';
+import '../services/error_log.dart';
 
 /// Réglages des rappels de séance : activés et heure (appareil), nombre de
 /// jours sans séance avant le rappel (user_settings.inactivity_days, partagé
@@ -45,7 +46,9 @@ class _RemindersCardState extends State<RemindersCard> {
     try {
       final s = await SupabaseService.instance.getSettings(widget.userId);
       days = (s['inactivity_days'] as num?)?.toInt() ?? 2;
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'rappels.reglages');
+    }
     if (!mounted) return;
     setState(() {
       _on = on;

@@ -9,6 +9,7 @@ import '../services/data_events.dart';
 import '../services/supabase_service.dart';
 import '../services/timer_alerts.dart';
 import '../theme.dart';
+import '../services/error_log.dart';
 
 /// Minuteur d'intervalles façon HIIT : Préparation → Exercice → Repos → … ×
 /// cycles. Couleur par phase, gros décompte, vibrations sur les 3 dernières
@@ -74,7 +75,9 @@ class _MinuteurScreenState extends State<MinuteurScreen>
         setState(() => _cfg = IntervalConfig(
             prep: v[0]!, work: v[1]!, rest: v[2]!, cycles: v[3]!));
       }
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'minuteur.lire_reglages');
+    }
   }
 
   Future<void> _saveConfig() async {
@@ -82,7 +85,9 @@ class _MinuteurScreenState extends State<MinuteurScreen>
       final p = await SharedPreferences.getInstance();
       await p.setString(
           _prefKey, '${_cfg.prep},${_cfg.work},${_cfg.rest},${_cfg.cycles}');
-    } catch (_) {}
+    } catch (e, s) {
+      logError(e, s, 'minuteur.enregistrer_reglages');
+    }
   }
 
   Duration get _elapsed => _real + _skipped;
