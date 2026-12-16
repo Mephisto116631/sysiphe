@@ -18,6 +18,23 @@ class IntervalConfig {
   /// Exercice libre : pas de durée, on le termine soi-même.
   bool get freeWork => work == 0;
 
+  /// « prep,work,rest,cycles » : forme gardée sur le téléphone.
+  String encode() => '$prep,$work,$rest,$cycles';
+
+  /// Inverse de [encode] ; null si absent ou illisible.
+  static IntervalConfig? decode(String? s) {
+    final v = (s ?? '').split(',').map(int.tryParse).toList();
+    if (v.length != 4 || v.contains(null)) return null;
+    return IntervalConfig(prep: v[0]!, work: v[1]!, rest: v[2]!, cycles: v[3]!);
+  }
+
+  /// « 20 s · repos 10 s · prép. 10 s », « Libre · repos 1:00 ».
+  String get summary => [
+        freeWork ? 'Libre' : formatSeconds(work),
+        rest == 0 ? 'sans repos' : 'repos ${formatSeconds(rest)}',
+        if (prep > 0) 'prép. ${formatSeconds(prep)}',
+      ].join(' · ');
+
   IntervalConfig copyWith({int? prep, int? work, int? rest, int? cycles}) =>
       IntervalConfig(
         prep: prep ?? this.prep,
@@ -57,6 +74,14 @@ class IntervalPhase {
 
   String get body => open ? 'libre' : formatSeconds(duration.inSeconds);
 }
+
+/// Préréglages du minuteur : nom (sans le nombre de cycles) et réglages.
+const kIntervalPresets = <(String, IntervalConfig)>[
+  ('Tabata 20/10', IntervalConfig(prep: 10, work: 20, rest: 10, cycles: 8)),
+  ('HIIT 40/20', IntervalConfig(prep: 10, work: 40, rest: 20, cycles: 10)),
+  ('Gainage 45/30', IntervalConfig(prep: 5, work: 45, rest: 30, cycles: 4)),
+  ('Libre, repos 1:00', IntervalConfig(prep: 5, work: 0, rest: 60, cycles: 5)),
+];
 
 /// Position dans le plan à un instant donné.
 class PlanPosition {

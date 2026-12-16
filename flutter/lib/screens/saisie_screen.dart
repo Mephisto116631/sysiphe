@@ -388,6 +388,7 @@ class _SaisieScreenState extends State<SaisieScreen>
           key: ValueKey('card-$ex'),
           padding: const EdgeInsets.only(bottom: 10),
           child: ExerciseCard(
+            onTimer: () => _openMinuteur(ex),
             exercice: ex,
             unite: _lastFor(ex)?.unite ??
                 _newCardMeta[ex]?.$1 ??
@@ -593,6 +594,12 @@ class _SaisieScreenState extends State<SaisieScreen>
       logError(e, s, 'saisie.indicateurs');
     }
   }
+
+  /// Minuteur ouvert sur [ex] : ses réglages de la dernière fois, séries
+  /// ajoutées à la suite (la Saisie se recharge via notifyDataChanged).
+  void _openMinuteur(String ex) => Navigator.of(context).push(
+      MaterialPageRoute(
+          builder: (_) => MinuteurScreen(userId: widget.userId, exercise: ex)));
 
   bool _isAssistable(String ex) =>
       !Perf.isPlancheName(ex) && _assistables.contains(ex.trim());
@@ -1268,6 +1275,9 @@ class _SaisieScreenState extends State<SaisieScreen>
                 _chargeCtrl.text = '$sec';
                 _scheduleAutoSave(_chargeCtrl.text);
               }),
+          if (_exerciceCtrl.text.trim().isNotEmpty)
+            MinuteurLink(
+                onPressed: () => _openMinuteur(_exerciceCtrl.text.trim())),
           const SizedBox(height: 12),
         ],
 

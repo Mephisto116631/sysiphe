@@ -240,4 +240,45 @@ void main() {
     expect(saved, isEmpty);
     expect(find.text('2'), findsOneWidget);
   });
+
+  testWidgets('lien « Minuteur » : exercice en secondes seulement', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(360 * 3, 900 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    var opened = 0;
+    Widget card(String unite) => MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ExerciseCard(
+                key: ValueKey(unite),
+                exercice: 'Gainage',
+                unite: unite,
+                kind: CardKind.plain,
+                done: 0,
+                last: null,
+                helper: null,
+                insight: null,
+                enableCharges: false,
+                variantes: const ['Full'],
+                formes: const ['Normal'],
+                elastiques: const ['Aucun'],
+                tensions: const ['N/A'],
+                ecartements: const ['Standard'],
+                onSave: (e) async => true,
+                onTimer: () => opened++,
+              ),
+            ),
+          ),
+        );
+    await t.pumpWidget(card('Sec'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Minuteur (Tabata, HIIT…)'));
+    expect(opened, 1);
+
+    await t.pumpWidget(card('Reps'));
+    await t.pumpAndSettle();
+    expect(find.text('Minuteur (Tabata, HIIT…)'), findsNothing);
+  });
 }

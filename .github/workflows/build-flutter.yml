@@ -26,6 +26,10 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          # Dépendances Gradle gardées d'une construction à l'autre : sans
+          # cache, chaque build retélécharge tout depuis Maven Central, qui
+          # répond parfois 429 (trop de requêtes) et fait échouer l'APK.
+          cache: 'gradle'
 
       # ── 3. Flutter stable ──────────────────────────────────────────────────
       - name: Setup Flutter
