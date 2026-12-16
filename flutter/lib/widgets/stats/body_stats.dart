@@ -86,9 +86,9 @@ class _BodyStatsTabState extends State<BodyStatsTab> {
   Future<void> _load() async {
     try {
       final s = widget.initialSettings ??
-          await SupabaseService.instance.getSettings(widget.userId);
+          await SupabaseService.instance.settings.getSettings(widget.userId);
       final log = widget.initialLog ??
-          await SupabaseService.instance.getWeightLog(widget.userId);
+          await SupabaseService.instance.settings.getWeightLog(widget.userId);
       if (mounted) {
         setState(() {
           _p = BodyProfile.fromSettings(s);
@@ -105,7 +105,7 @@ class _BodyStatsTabState extends State<BodyStatsTab> {
       if (widget.save != null) {
         await widget.save!(data);
       } else {
-        await SupabaseService.instance.saveSettings(widget.userId, data);
+        await SupabaseService.instance.settings.saveSettings(widget.userId, data);
         if (data.containsKey('weight')) {
           // Le poids entre dans l'effort de la planche.
           await recalcPlancheEfforts(widget.userId);

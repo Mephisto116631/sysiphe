@@ -211,7 +211,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
           ),
       ];
       final sent =
-          await (widget.save ?? SupabaseService.instance.savePerfs)(perfs);
+          await (widget.save ?? SupabaseService.instance.perfs.savePerfs)(perfs);
       notifyDataChanged(); // Saisie, Stats, Calendrier
       messenger.showSnackBar(SnackBar(
         content: Text(sent
@@ -230,7 +230,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
   static Future<int> _firstSerie(String uid, String ex) async {
     try {
       final today =
-          await SupabaseService.instance.getPerfsForDate(uid, DateTime.now());
+          await SupabaseService.instance.perfs.getPerfsForDate(uid, DateTime.now());
       final done = [
         for (final p in today)
           if (p.exercice.trim().toLowerCase() == ex.trim().toLowerCase())

@@ -153,7 +153,7 @@ void main() {
 
   test('en ligne : upsert idempotent sur client_id, copie locale à jour',
       () async {
-    expect(await svc.savePerfs([perf(10), perf(8, serie: 2)]), isTrue);
+    expect(await svc.perfs.savePerfs([perf(10), perf(8, serie: 2)]), isTrue);
     final r = server.requests.single;
     expect(r.method, 'POST');
     expect(r.url.queryParameters['on_conflict'], 'client_id');
@@ -167,7 +167,7 @@ void main() {
 
   test('hors ligne puis retour du réseau : envoyées une seule fois', () async {
     server.online = false;
-    expect(await svc.savePerfs([perf(10), perf(8, serie: 2)]), isFalse);
+    expect(await svc.perfs.savePerfs([perf(10), perf(8, serie: 2)]), isFalse);
     expect(store.pendingCount(), 2);
     expect(store.view('u').every((p) => p.pending), isTrue);
     expect(sync.offline.value, isTrue);
@@ -182,7 +182,7 @@ void main() {
 
   test('réponse perdue puis renvoi : pas de doublon côté serveur', () async {
     server.online = false;
-    await svc.savePerfs([perf(10)]);
+    await svc.perfs.savePerfs([perf(10)]);
     server.online = true;
     server.loseResponse = true; // enregistrée, mais le téléphone l'ignore
     expect(await sync.flush(), 0);
@@ -196,10 +196,10 @@ void main() {
 
   test('série en attente supprimée : rien ne part', () async {
     server.online = false;
-    await svc.savePerfs([perf(10)]);
+    await svc.perfs.savePerfs([perf(10)]);
     final id = store.view('u').single.id!;
     expect(id, isNegative);
-    await svc.deletePerf(id);
+    await svc.perfs.deletePerf(id);
     expect(store.pendingCount(), 0);
 
     server.online = true;
@@ -209,10 +209,10 @@ void main() {
   });
 
   test('série envoyée corrigée puis supprimée hors ligne', () async {
-    await svc.savePerfs([perf(10), perf(8, serie: 2)]);
+    await svc.perfs.savePerfs([perf(10), perf(8, serie: 2)]);
     server.online = false;
-    await svc.updatePerfValue(100, 12);
-    await svc.deletePerf(101);
+    await svc.perfs.updatePerfValue(100, 12);
+    await svc.perfs.deletePerf(101);
     expect(store.outbox.map((o) => o.kind), ['update', 'delete']);
 
     server.online = true;
@@ -226,7 +226,7 @@ void main() {
   test('refus du serveur : erreur remontée, rien en file', () async {
     server.refuse = 'new row violates row-level security policy';
     await expectLater(
-        svc.savePerfs([perf(10)]), throwsA(isA<PostgrestException>()));
+        svc.perfs.savePerfs([perf(10)]), throwsA(isA<PostgrestException>()));
     expect(store.pendingCount(), 0);
     expect(sync.offline.value, isFalse);
   });
@@ -240,7 +240,7 @@ void main() {
       dureeTotaleS: 1520,
     );
     server.online = false;
-    expect(await svc.saveCourse(c), isFalse);
+    expect(await svc.courses.saveCourse(c), isFalse);
     expect(store.courses('u').single.pending, isTrue);
 
     server.online = true;

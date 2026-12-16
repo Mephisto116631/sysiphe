@@ -53,7 +53,7 @@ class SettingsSummary {
   });
 
   static Future<SettingsSummary> load(String userId) async {
-    final s = await SupabaseService.instance.getSettings(userId);
+    final s = await SupabaseService.instance.settings.getSettings(userId);
     String? email;
     try {
       email = GoogleAccount.currentEmail;
@@ -74,7 +74,7 @@ class SettingsSummary {
 
   static Future<Streak?> _streak(String userId) async {
     try {
-      final perfs = await SupabaseService.instance.getAllPerfs(userId);
+      final perfs = await SupabaseService.instance.perfs.getAllPerfs(userId);
       return computeStreak(perfs.map((p) => p.date), DateTime.now());
     } catch (_) {
       return null;
@@ -116,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadAvatar() async {
     if (widget.loadSummary != null) return; // tests : pas de réseau
     try {
-      final a = await SupabaseService.instance.getAvatar(widget.userId);
+      final a = await SupabaseService.instance.profiles.getAvatar(widget.userId);
       if (mounted) setState(() => _avatar = a);
     } catch (e, s) {
       logError(e, s, 'reglages.avatar');
@@ -131,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final before = _avatar;
     setState(() => _avatar = a);
     try {
-      await SupabaseService.instance.setAvatar(widget.userId, a);
+      await SupabaseService.instance.profiles.setAvatar(widget.userId, a);
       if (mounted) showSnack(context, 'Avatar enregistré');
     } catch (e) {
       if (!mounted) return;

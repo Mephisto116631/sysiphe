@@ -18,9 +18,9 @@ class CourseOps {
   const CourseOps(this.load, this.save, this.delete);
 
   factory CourseOps.supabase(String userId) => CourseOps(
-        () => SupabaseService.instance.getCourses(userId),
-        SupabaseService.instance.saveCourse,
-        SupabaseService.instance.deleteCourse,
+        () => SupabaseService.instance.courses.getCourses(userId),
+        SupabaseService.instance.courses.saveCourse,
+        SupabaseService.instance.courses.deleteCourse,
       );
 }
 

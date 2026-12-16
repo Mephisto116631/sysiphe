@@ -43,7 +43,7 @@ class _CourseStatsTabState extends State<CourseStatsTab> {
   Future<void> _load() async {
     try {
       final c = widget.initialCourses ??
-          await SupabaseService.instance.getCourses(widget.userId);
+          await SupabaseService.instance.courses.getCourses(widget.userId);
       if (mounted) setState(() => _all = c);
     } catch (e) {
       if (mounted) setState(() => _error = e);

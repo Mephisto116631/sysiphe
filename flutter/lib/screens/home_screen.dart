@@ -68,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Rôle du profil (admin / user) lu côté serveur : options
   /// d'administration (export, suppression de profils).
   Future<void> _loadRole() async {
-    final admin = await SupabaseService.instance.isAdmin(widget.profile.id);
+    final admin = await SupabaseService.instance.profiles.isAdmin(widget.profile.id);
     if (!mounted || admin == isAdminNotifier.value) return;
     setState(() => isAdminNotifier.value = admin);
   }
@@ -78,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final uid = widget.profile.id;
     Map<String, dynamic> s;
     try {
-      s = await SupabaseService.instance.getSettings(uid);
+      s = await SupabaseService.instance.settings.getSettings(uid);
       applyProfilePrefs(s);
     } catch (_) {
       return; // hors ligne : réglages par défaut
@@ -115,9 +115,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final svc = SupabaseService.instance;
     final p = widget.profile;
     try {
-      if (await svc.isMember(p.id)) return;
+      if (await svc.profiles.isMember(p.id)) return;
       if (!p.hasPin) {
-        await svc.claimProfile(p.id);
+        await svc.profiles.claimProfile(p.id);
         return;
       }
     } catch (_) {

@@ -113,7 +113,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       _loadHistory(),
       _rest.load(),
       SupabaseService.instance
-          .getRestAdviceConfig()
+          .settings.getRestAdviceConfig()
           .then((c) => _restCfg = c)
           .catchError((_) => _restCfg),
     ]);
@@ -265,7 +265,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     Iterable<Perf> today = _todayPerfs;
     try {
       today =
-          await SupabaseService.instance.getPerfsForDate(widget.userId, _date);
+          await SupabaseService.instance.perfs.getPerfsForDate(widget.userId, _date);
     } catch (_) {/* hors ligne : on se fie à la liste affichée */}
     return freeSeries(
         today.where((p) => p.exercice == ex).map((p) => p.serie), first, count);
@@ -279,7 +279,7 @@ class _SaisieScreenState extends State<SaisieScreen>
         : _todayPerfs.where((p) => p.id == e.existingId).firstOrNull;
     if (existing != null) {
       try {
-        await SupabaseService.instance.updatePerfValue(existing.id!, e.value,
+        await SupabaseService.instance.perfs.updatePerfValue(existing.id!, e.value,
             effortPondere: _effortWith(existing, e.value));
         await _loadTodayPerfs();
         unawaited(_loadHistory());
@@ -314,7 +314,7 @@ class _SaisieScreenState extends State<SaisieScreen>
           tension: e.tension,
           ecartement: e.ecartement,
       );
-      final sent = await SupabaseService.instance.savePerfs([done]);
+      final sent = await SupabaseService.instance.perfs.savePerfs([done]);
       await _loadTodayPerfs();
       unawaited(_loadHistory());
       _snack(newPr
@@ -472,7 +472,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     setState(() => _loadingPerfs = true);
     try {
       final perfs =
-          await SupabaseService.instance.getPerfsForDate(widget.userId, _date);
+          await SupabaseService.instance.perfs.getPerfsForDate(widget.userId, _date);
       if (!mounted) return;
       setState(() {
         _todayPerfs = perfs;
@@ -488,7 +488,7 @@ class _SaisieScreenState extends State<SaisieScreen>
   Future<void> _loadPrevious() async {
     try {
       final perfs = await SupabaseService.instance
-          .getPreviousSession(widget.userId, _date);
+          .perfs.getPreviousSession(widget.userId, _date);
       if (!mounted) return;
       setState(() {
         _previous = templatesFrom(perfs);
@@ -568,7 +568,7 @@ class _SaisieScreenState extends State<SaisieScreen>
   Future<void> _loadExerciceNames() async {
     try {
       final meta =
-          await SupabaseService.instance.getExerciceMeta(widget.userId);
+          await SupabaseService.instance.perfs.getExerciceMeta(widget.userId);
       if (mounted) {
         setState(() {
           _exerciceMeta = meta;
@@ -583,7 +583,7 @@ class _SaisieScreenState extends State<SaisieScreen>
 
   Future<void> _loadHistory() async {
     try {
-      final all = await SupabaseService.instance.getAllPerfs(widget.userId);
+      final all = await SupabaseService.instance.perfs.getAllPerfs(widget.userId);
       if (!mounted) return;
       setState(() => _history = all);
       _rescheduleReminders();
@@ -617,7 +617,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       (s, p) => s + (_usesPoints(exercice) ? _effortValue(p) : p.performance));
 
   Future<void> _loadWeight() async {
-    final settings = await SupabaseService.instance.getSettings(widget.userId);
+    final settings = await SupabaseService.instance.settings.getSettings(widget.userId);
     applyProfilePrefs(settings); // planche activée, couleurs d'intensité
     if (mounted) {
       setState(() {
@@ -678,7 +678,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     ctrl.dispose();
     if (v == null || !mounted) return;
     try {
-      await SupabaseService.instance.saveSettings(widget.userId, {'weight': v});
+      await SupabaseService.instance.settings.saveSettings(widget.userId, {'weight': v});
       await recalcPlancheEfforts(widget.userId);
       notifyDataChanged();
     } catch (e) {
@@ -751,7 +751,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       return;
     }
     try {
-      await SupabaseService.instance.deleteSession(widget.userId, _date);
+      await SupabaseService.instance.perfs.deleteSession(widget.userId, _date);
       await _loadTodayPerfs();
       unawaited(_loadHistory());
       _snack('Séance du $label supprimée');
@@ -863,7 +863,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       if (v != existing.performance) {
         setState(() => _saving = true);
         try {
-          await SupabaseService.instance.updatePerfValue(existing.id!, v,
+          await SupabaseService.instance.perfs.updatePerfValue(existing.id!, v,
               effortPondere: _effortWith(existing, v));
           await _loadTodayPerfs();
           unawaited(_loadHistory());
@@ -914,7 +914,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     final newPr = ins != null && ins.prSerie > 0 && best > ins.prSerie;
 
     try {
-      final sent = await SupabaseService.instance.savePerfs(perfs);
+      final sent = await SupabaseService.instance.perfs.savePerfs(perfs);
       _chargeCtrl.clear();
       _showingExisting = false;
       setState(() => _saving = false);
@@ -1002,7 +1002,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     }
     if (effort != null) patch['effort_pondere'] = effort;
     try {
-      await SupabaseService.instance.updatePerf(p.id!, patch);
+      await SupabaseService.instance.perfs.updatePerf(p.id!, patch);
       await _loadTodayPerfs();
       unawaited(_loadHistory());
     } catch (e) {
@@ -1016,7 +1016,7 @@ class _SaisieScreenState extends State<SaisieScreen>
       return;
     }
     try {
-      await SupabaseService.instance.deletePerf(id);
+      await SupabaseService.instance.perfs.deletePerf(id);
       await _loadTodayPerfs();
       unawaited(_loadHistory());
     } catch (e) {

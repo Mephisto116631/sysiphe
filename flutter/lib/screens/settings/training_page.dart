@@ -38,7 +38,7 @@ class _TrainingPageState extends State<TrainingPage> {
 
   Future<void> _load() async {
     final over = await UiPrefs.getBool(kChronoOvertimeKey) ?? false;
-    final s = await SupabaseService.instance.getSettings(widget.userId);
+    final s = await SupabaseService.instance.settings.getSettings(widget.userId);
     if (!mounted) return;
     setState(() {
       _overtime = over;
@@ -55,7 +55,7 @@ class _TrainingPageState extends State<TrainingPage> {
     setState(() => _enableCharges = v);
     try {
       await SupabaseService.instance
-          .saveSettings(widget.userId, {'enable_charges': v});
+          .settings.saveSettings(widget.userId, {'enable_charges': v});
       notifyDataChanged(); // la Saisie relit le réglage
     } catch (e) {
       if (!mounted) return;
@@ -78,7 +78,7 @@ class _TrainingPageState extends State<TrainingPage> {
     setState(() => _saving = true);
     try {
       final svc = SupabaseService.instance;
-      await svc.saveSettings(widget.userId, {'weight': weight});
+      await svc.settings.saveSettings(widget.userId, {'weight': weight});
       // Le poids entre dans l'effort de la planche : on recalcule les
       // séries avec les coefficients actuels du modèle.
       await recalcPlancheEfforts(widget.userId);
