@@ -15,7 +15,8 @@ enum StatMetric {
   /// Reps avec lest : tonnage du jour, Σ performance × charge.
   tonnage,
 
-  /// Volume du jour, Σ performance : reps (sans lest) ou secondes.
+  /// Volume du jour, Σ performance : reps, secondes (planche comprise) ou
+  /// kg.
   volume,
 
   /// Meilleure série du jour (au choix, ou unités mélangées / kg).
@@ -31,7 +32,11 @@ enum StatMetric {
   String unit(String unite) => switch (this) {
         StatMetric.effort => ' pts',
         StatMetric.tonnage => ' kg',
-        StatMetric.volume => unite == 'Sec' ? 's' : ' reps',
+        StatMetric.volume => switch (unite) {
+            'Sec' => 's',
+            'Kg' => ' kg',
+            _ => ' reps',
+          },
         StatMetric.best => unite == 'Sec' ? 's' : ' $unite',
       };
 }
@@ -50,6 +55,24 @@ StatMetric metricFor(List<Perf> perfs, {bool best = false}) {
   }
   if (perfs.every((p) => p.unite == 'Sec')) return StatMetric.volume;
   return StatMetric.best;
+}
+
+/// Courbes proposées pour un exercice, dans l'ordre d'affichage ; celle par
+/// défaut est [metricFor]. Le volume est toujours proposé, sauf si les
+/// unités sont mélangées (additionner secondes et reps n'a pas de sens).
+List<StatMetric> metricsFor(List<Perf> perfs) {
+  if (perfs.isEmpty) return const [StatMetric.best];
+  if (perfs.first.isPlanche) {
+    return const [StatMetric.effort, StatMetric.best, StatMetric.volume];
+  }
+  if (perfs.map((p) => p.unite).toSet().length > 1) {
+    return const [StatMetric.best];
+  }
+  return [
+    if (metricFor(perfs) == StatMetric.tonnage) StatMetric.tonnage,
+    StatMetric.volume,
+    StatMetric.best,
+  ];
 }
 
 /// Agrège les séries d'un exercice en une valeur par jour, triée par date.
@@ -391,15 +414,15 @@ List<DateTime> sessionDatesSince(Iterable<DateTime> dates, int? days,
 /// Une courbe par variante de planche : effort maximal du jour (ou meilleur
 /// temps si [time]), comme le graphe « Évolution Planche » du web.
 Map<String, List<DayPoint>> seriesByVariante(Iterable<Perf> perfs,
-    {bool time = false}) {
+    {bool time = false, StatMetric? metric}) {
   final byVar = <String, List<Perf>>{};
   for (final p in perfs) {
     final v = p.variante.trim().isEmpty ? 'Full' : p.variante.trim();
     (byVar[v] ??= []).add(p);
   }
-  final metric = time ? StatMetric.best : StatMetric.effort;
+  final m = metric ?? (time ? StatMetric.best : StatMetric.effort);
   final out = <String, List<DayPoint>>{
-    for (final e in byVar.entries) e.key: dailySeries(e.value, metric),
+    for (final e in byVar.entries) e.key: dailySeries(e.value, m),
   };
   // Variantes dans l'ordre de leur meilleure valeur (la plus dure d'abord).
   double best(List<DayPoint> s) =>

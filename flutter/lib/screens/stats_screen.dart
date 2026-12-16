@@ -47,8 +47,11 @@ class _StatsScreenState extends State<StatsScreen> {
   List<String> _exercices = []; // ordre alphabétique (menu)
   String? _selected;
   _Period _period = _Period.all;
-  bool _plancheTime = false; // planche : effort (défaut) ou temps
-  bool _bestSet = false; // autres exercices : volume (défaut) ou meilleure série
+  // Courbe choisie : planche (effort par défaut, temps, volume) et autres
+  // exercices (volume ou tonnage par défaut, meilleure série…). null : celle
+  // par défaut de l'exercice.
+  StatMetric? _plancheMetric;
+  StatMetric? _metric;
   bool _byVariante = false; // planche : une courbe par variante
   final Set<String> _hiddenVariantes = {};
   bool _loading = true;
@@ -76,16 +79,22 @@ class _StatsScreenState extends State<StatsScreen> {
   /// de comparaison (l'exercice est restauré au chargement, par profil).
   Future<void> _restorePrefs() async {
     final p = await UiPrefs.getString('stats_period');
+    final pm = await UiPrefs.getString('stats_metric_planche');
+    final m = await UiPrefs.getString('stats_metric');
+    // Anciens réglages (avant le choix du volume partout).
     final t = await UiPrefs.getBool('stats_planche_time');
     final b = await UiPrefs.getBool('stats_best_set');
+    StatMetric? byName(String? n) =>
+        StatMetric.values.where((e) => e.name == n).firstOrNull;
     final v = await UiPrefs.getBool('stats_par_variante');
     if (!mounted) return;
     setState(() {
       for (final e in _Period.values) {
         if (e.name == p) _period = e;
       }
-      _plancheTime = t ?? _plancheTime;
-      _bestSet = b ?? _bestSet;
+      _plancheMetric =
+          byName(pm) ?? (t == true ? StatMetric.best : _plancheMetric);
+      _metric = byName(m) ?? (b == true ? StatMetric.best : _metric);
       _byVariante = v ?? _byVariante;
     });
   }
@@ -228,20 +237,35 @@ class _StatsScreenState extends State<StatsScreen> {
 
   // ─── Onglet Exercice ──────────────────────────────────────────────────────
 
+  static String _metricLabel(StatMetric m, {required bool planche}) =>
+      switch (m) {
+        StatMetric.effort => 'Effort',
+        StatMetric.tonnage => 'Tonnage',
+        StatMetric.volume => 'Volume',
+        StatMetric.best => planche ? 'Temps' : 'Meilleure série',
+      };
+
+  static IconData _metricIcon(StatMetric m, {required bool planche}) =>
+      switch (m) {
+        StatMetric.effort => Icons.bolt,
+        StatMetric.tonnage => Icons.fitness_center,
+        StatMetric.volume => Icons.stacked_bar_chart,
+        StatMetric.best =>
+          planche ? Icons.timer_outlined : Icons.emoji_events_outlined,
+      };
+
   Widget _exerciseTab(BuildContext context) {
     final perfs = _inPeriod.where((p) => p.exercice == _selected).toList();
     final isPlanche = perfs.isNotEmpty && perfs.first.isPlanche;
-    final metric = isPlanche && _plancheTime
-        ? StatMetric.best
-        : metricFor(perfs, best: _bestSet);
-    // Volume possible (reps ou secondes seulement) : choix volume / meilleure.
-    final canVolume = !isPlanche &&
-        perfs.isNotEmpty &&
-        metricFor(perfs) != StatMetric.best;
+    final choices = metricsFor(perfs);
+    final chosen = isPlanche ? _plancheMetric : _metric;
+    final metric = chosen != null && choices.contains(chosen)
+        ? chosen
+        : metricFor(perfs);
     final points = dailySeries(perfs, metric);
     final unit = metric.unit(perfs.isEmpty ? 'Sec' : perfs.first.unite);
     final variantes = isPlanche && _byVariante
-        ? forwardFill(seriesByVariante(perfs, time: _plancheTime))
+        ? forwardFill(seriesByVariante(perfs, metric: metric))
         : null;
 
     return ListView(
@@ -262,52 +286,38 @@ class _StatsScreenState extends State<StatsScreen> {
             }
           },
         ),
-        if (canVolume) ...[
+        if (choices.length > 1) ...[
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
-            child: SegmentedButton<bool>(
-              key: const ValueKey('stats-volume-best'),
-              segments: const [
-                ButtonSegment(
-                    value: false,
-                    label: Text('Volume'),
-                    icon: Icon(Icons.stacked_bar_chart, size: 18)),
-                ButtonSegment(
-                    value: true,
-                    label: Text('Meilleure série'),
-                    icon: Icon(Icons.emoji_events_outlined, size: 18)),
+            child: SegmentedButton<StatMetric>(
+              key: const ValueKey('stats-metric'),
+              segments: [
+                for (final m in choices)
+                  ButtonSegment(
+                    value: m,
+                    label: Text(_metricLabel(m, planche: isPlanche),
+                        maxLines: 1, softWrap: false),
+                    // Trois choix : sans icône, pour que tout tienne.
+                    icon: choices.length > 2
+                        ? null
+                        : Icon(_metricIcon(m, planche: isPlanche), size: 18),
+                  ),
               ],
-              selected: {_bestSet},
+              selected: {metric},
+              showSelectedIcon: false,
               onSelectionChanged: (s) {
-                setState(() => _bestSet = s.first);
-                UiPrefs.setBool('stats_best_set', s.first);
+                setState(() => isPlanche
+                    ? _plancheMetric = s.first
+                    : _metric = s.first);
+                UiPrefs.setString(
+                    isPlanche ? 'stats_metric_planche' : 'stats_metric',
+                    s.first.name);
               },
             ),
           ),
         ],
         if (isPlanche) ...[
-          const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(
-                    value: false,
-                    label: Text('Effort'),
-                    icon: Icon(Icons.bolt, size: 18)),
-                ButtonSegment(
-                    value: true,
-                    label: Text('Temps'),
-                    icon: Icon(Icons.timer_outlined, size: 18)),
-              ],
-              selected: {_plancheTime},
-              onSelectionChanged: (s) {
-                setState(() => _plancheTime = s.first);
-                UiPrefs.setBool('stats_planche_time', s.first);
-              },
-            ),
-          ),
           const SizedBox(height: 4),
           Align(
             alignment: Alignment.centerLeft,
