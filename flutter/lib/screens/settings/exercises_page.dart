@@ -39,16 +39,16 @@ class ExerciseOps {
   factory ExerciseOps.supabase(String userId) {
     final s = SupabaseService.instance;
     return ExerciseOps(
-      loadPerfs: () => s.getAllPerfs(userId),
+      loadPerfs: () => s.perfs.getAllPerfs(userId),
       loadAssistables: () async {
-        final a = (await s.getSettings(userId))['assistable_exercises'];
+        final a = (await s.settings.getSettings(userId))['assistable_exercises'];
         return a is List ? a.map((e) => '$e'.trim()).toSet() : <String>{};
       },
-      rename: (from, to) => s.renameExercice(userId, from, to),
-      setCategory: (ex, c) => s.setExerciseCategory(userId, ex, c),
+      rename: (from, to) => s.perfs.renameExercice(userId, from, to),
+      setCategory: (ex, c) => s.perfs.setExerciseCategory(userId, ex, c),
       saveAssistables: (a) =>
-          s.saveSettings(userId, {'assistable_exercises': a.toList()..sort()}),
-      saveSettings: (m) => s.saveSettings(userId, m),
+          s.settings.saveSettings(userId, {'assistable_exercises': a.toList()..sort()}),
+      saveSettings: (m) => s.settings.saveSettings(userId, m),
       userId: userId,
     );
   }

@@ -43,7 +43,7 @@ class _PinDialogState extends State<_PinDialog> {
     setState(() { _checking = true; _error = null; });
     try {
       final r = await SupabaseService.instance
-          .claimProfile(widget.profile.id, pin: _ctrl.text);
+          .profiles.claimProfile(widget.profile.id, pin: _ctrl.text);
       if (!mounted) return;
       if (r == ClaimResult.ok) {
         Navigator.of(context).pop(true);

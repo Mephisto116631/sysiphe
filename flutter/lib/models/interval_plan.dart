@@ -20,12 +20,12 @@ class IntervalConfig {
       );
 
   @override
-  bool operator ==(Object o) =>
-      o is IntervalConfig &&
-      o.prep == prep &&
-      o.work == work &&
-      o.rest == rest &&
-      o.cycles == cycles;
+  bool operator ==(Object other) =>
+      other is IntervalConfig &&
+      other.prep == prep &&
+      other.work == work &&
+      other.rest == rest &&
+      other.cycles == cycles;
 
   @override
   int get hashCode => Object.hash(prep, work, rest, cycles);

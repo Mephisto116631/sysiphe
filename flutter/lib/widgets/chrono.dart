@@ -236,7 +236,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   Future<void> _setPre(int v) async {
     setState(() => _pre = v);
     try {
-      (await SharedPreferences.getInstance()).setInt(kChronoPreKey, v);
+      await (await SharedPreferences.getInstance()).setInt(kChronoPreKey, v);
     } catch (e, s) {
       logError(e, s, 'chrono.pref_preparation');
     }
@@ -244,7 +244,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
 
   Future<void> _savePref(String k, bool v) async {
     try {
-      (await SharedPreferences.getInstance()).setBool(k, v);
+      await (await SharedPreferences.getInstance()).setBool(k, v);
     } catch (e, s) {
       logError(e, s, 'chrono.pref');
     }
@@ -261,7 +261,7 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
   Future<void> _setSets(int v) async {
     setState(() => _sets = v);
     try {
-      (await SharedPreferences.getInstance())
+      await (await SharedPreferences.getInstance())
           .setInt(chronoSetsKey(widget.exercice), v);
     } catch (e, s) {
       logError(e, s, 'chrono.pref_series');
@@ -357,12 +357,12 @@ class _ChronoState extends State<Chrono> with WidgetsBindingObserver {
 
   Future<void> _customPre() async {
     final v = await _ask('Départ dans…', _pre, allowZero: true);
-    if (v != null && mounted) _setPre(v);
+    if (v != null && mounted) await _setPre(v);
   }
 
   Future<void> _customTarget() async {
     final v = await _ask('Objectif', _target, allowZero: false);
-    if (v != null && mounted) _setTarget(v);
+    if (v != null && mounted) await _setTarget(v);
   }
 
   bool get _canChain => widget.onChainStop != null;

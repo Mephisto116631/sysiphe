@@ -11,6 +11,8 @@
 > **Mise à jour du 16/12/2026** : le site web est **mis de côté** (voir [`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
 > Les constats qui ne concernent que lui restent décrits mais sont marqués **sans suite** ; ceux de la colonne
 > « Tout de suite » qui concernent l'app, la base et les sauvegardes sont corrigés (statut sous chaque constat).
+> « Ensuite » : fait en v2.33.0. « Au fil de l'eau » : fait en v2.34.0, sauf la sortie de l'état du Chrono et de la
+> Saisie (M4, 2ᵉ partie), reportée.
 
 ## Sommaire
 
@@ -215,6 +217,16 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### M4. Classes trop grosses, responsabilités mêlées
 
+> **Statut : en partie corrigé** (v2.34.0) — `SupabaseService` découpé en dépôts (`lib/services/repositories/` :
+> `ProfileRepository`, `PerfRepository`, `CourseRepository`, `SettingsRepository`), code déplacé tel quel ; le service
+> (828 → 133 lignes) garde le client, la session et l'envoi de la file, et s'utilise ainsi :
+> `SupabaseService.instance.perfs.savePerfs(…)`. **Reste à faire** : sortir l'état de `Chrono` puis de `SaisieScreen`
+> dans des `ChangeNotifier`. Reporté volontairement : l'état du Chrono mêle minuteries, sons, voix, notifications,
+> cycle de vie et vue plein écran ; le déplacer sans essai sur téléphone n'est pas sans risque. Méthode prévue :
+> d'abord des tests du comportement actuel (démarrer, pause, objectif atteint, enchaînement), puis un
+> `ChronoController` sans `BuildContext`, une PR par écran.
+
+
 - **Où** : `saisie_screen.dart` (1 442 lignes, 33 `setState`), `widgets/chrono.dart` (1 140 lignes),
   `services/supabase_service.dart` (853 lignes), `calendar_screen.dart` (700), `model_screen.dart` (771)
 - **Constat** : `SupabaseService` mélange session, profils, avatars, séries, courses, poids, réglages, modèle
@@ -229,6 +241,14 @@ la logique la plus délicate (file d'attente hors ligne).
   un domaine à la fois, à comportement constant.
 
 ### M5. Couche service non testable
+
+> **Statut : corrigé** (v2.34.0) — `SupabaseService(client)` reçoit son client (l'app passe celui de
+> `Supabase.initialize`). `test/supabase_sync_test.dart` branche un vrai `SupabaseClient` sur un faux serveur
+> PostgREST (`MockClient`) qui applique `on_conflict` / `resolution=ignore-duplicates` comme le vrai : envoi en ligne,
+> file hors ligne puis renvoi, **réponse perdue sans doublon**, série en attente supprimée, correction et suppression
+> hors ligne, refus du serveur, course hors ligne. Vérifié par mutation : remplacer l'upsert par un insert simple
+> fait échouer le test du doublon.
+
 
 - **Où** : `SupabaseService`, `SyncService`, `OfflineStore` (singletons `X.instance`, `final _db =
   Supabase.instance.client`)
@@ -309,6 +329,12 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### B1. Règles d'analyse Dart minimales
 
+> **Statut : corrigé** (v2.34.0) — `strict-casts`, `strict-raw-types`, `unawaited_futures`, `avoid_dynamic_calls`,
+> `always_declare_return_types`, `prefer_final_locals`, `prefer_const_*` ; 37 `Future` non attendus traités (`await`
+> ou `unawaited(...)` explicite), conversions de types rendues explicites ; `flutter analyze` : 0 remarque. La CI
+> lance l'analyse sans `--no-fatal-infos` : elle échoue à la moindre remarque.
+
+
 - **Où** : `flutter/analysis_options.yaml`, 97 usages de `dynamic`
 - **Constat** : seulement `flutter_lints` + 2 règles. Les 14 remarques actuelles sont mineures (constructeurs
   `const`, paramètres renommés `o` au lieu de `other`, `use_build_context_synchronously` dans
@@ -341,6 +367,10 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### B4. Démarrage de l'app sans contrôle de configuration
 
+> **Statut : corrigé** (v2.34.0) — sans `SUPABASE_URL` ou `SUPABASE_ANON_KEY`, l'app affiche un écran qui nomme la
+> valeur manquante au lieu de planter (`ConfigErrorApp`, testé) ; `publishableKey` remplace `anonKey`, déprécié.
+
+
 - **Où** : `flutter/lib/main.dart:14-31`
 - **Constat** : si l'APK est construit sans `--dart-define=SUPABASE_URL=…`, l'app plante au démarrage sans
   message clair.
@@ -348,6 +378,11 @@ la logique la plus délicate (file d'attente hors ligne).
   explicite (ou `assert` en debug).
 
 ### B5. Export CSV : formules non neutralisées
+
+> **Statut : corrigé dans l'app** (v2.34.0) — `lib/models/csv.dart` : `csvCell()` préfixe d'une apostrophe le texte
+> qui commence par `=`, `+`, `-`, `@`, tabulation ou retour chariot (pas les nombres : `-5` reste un nombre), testé.
+> Site : sans suite.
+
 
 - **Où** : `supabase_service.dart:189-206` (`exportAllPerfsCsv`) ; `ui_stats.py:345` (`to_csv`)
 - **Constat** : un nom d'exercice commençant par `=`, `+`, `-` ou `@` est interprété comme une formule
@@ -368,6 +403,12 @@ la logique la plus délicate (file d'attente hors ligne).
   l'attente par un test de disponibilité des cookies.
 
 ### B7. Petites incohérences
+
+> **Statut : traité** (v2.34.0) — règle de nommage écrite dans le README (« Conventions (app) ») et appliquée aux
+> nouveaux fichiers ; date de `PLAN.md` à jour. `last_login` du site : sans suite (site mis de côté). Réduction du
+> code (`minifyEnabled`) : **non retenue** — gain de taille modeste, règles ProGuard à tenir pour Supabase, les
+> notifications et le TTS, et un risque de plantage seulement visible en release.
+
 
 - Le site « en consultation seule » écrit `last_login` (`supabase_io.py:162-170`) : à documenter comme
   exception, à côté du PIN, dans le commentaire de `LECTURE_SEULE`.
@@ -415,10 +456,13 @@ Ordre conseillé : d'abord ce qui touche aux **données** (exactitude, sauvegard
 
 ### Au fil de l'eau (refactoring, une PR par domaine)
 
-- [ ] **M5** Injection du client dans les services + tests de la file hors ligne
-- [ ] **M4** Découper `SupabaseService` en dépôts ; sortir l'état de `SaisieScreen` et `Chrono`
-- [ ] **B1** Règles d'analyse plus strictes, 0 remarque
-- [ ] **B4, B5, B7** Petites corrections (B2, B6 : sans suite, site mis de côté)
+- [x] **M5** Client injecté dans `SupabaseService` + tests de la file hors ligne contre un faux serveur (v2.34.0)
+- [x] **M4** (1/2) Découper `SupabaseService` en dépôts par domaine (v2.34.0)
+- [ ] **M4** (2/2) Sortir l'état de `Chrono` puis de `SaisieScreen` dans des `ChangeNotifier` — reporté : d'abord
+      des tests du comportement actuel, puis une PR par écran
+- [x] **B1** Règles d'analyse strictes, 0 remarque, CI bloquante (v2.34.0)
+- [x] **B4, B5, B7** Écran de configuration manquante, CSV sans formules, conventions ; minify non retenu
+      (B2, B6 : sans suite, site mis de côté)
 
 ---
 
@@ -428,7 +472,7 @@ Ordre conseillé : d'abord ce qui touche aux **données** (exactitude, sauvegard
 # App (Flutter 3.24.3, comme la CI)
 cd flutter
 flutter pub get
-flutter analyze --no-fatal-infos
+flutter analyze            # 0 remarque attendue (CI bloquante)
 flutter test && flutter test --dart-define=COURSE=true
 
 # Site

@@ -44,7 +44,7 @@ class _RemindersCardState extends State<RemindersCard> {
     final streakReminder = await StreakPrefs.reminder(widget.userId);
     var days = 2;
     try {
-      final s = await SupabaseService.instance.getSettings(widget.userId);
+      final s = await SupabaseService.instance.settings.getSettings(widget.userId);
       days = (s['inactivity_days'] as num?)?.toInt() ?? 2;
     } catch (e, s) {
       logError(e, s, 'rappels.reglages');
@@ -104,7 +104,7 @@ class _RemindersCardState extends State<RemindersCard> {
     setState(() => _days = v);
     try {
       await SupabaseService.instance
-          .saveSettings(widget.userId, {'inactivity_days': v});
+          .settings.saveSettings(widget.userId, {'inactivity_days': v});
       notifyDataChanged();
     } catch (e) {
       if (!mounted) return;

@@ -1,6 +1,6 @@
 name: sysiphe
 description: Sysiphe — suivi d'entraînement natif Flutter
-version: 2.33.0+1
+version: 2.34.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -45,6 +45,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^4.0.0
+  http: ^1.2.0   # MockClient : faux serveur Supabase dans les tests
 
 # app_links 6.4.0+ utilise flutter.compileSdkVersion dans build.gradle de librairie
 # ce qui n'est pas disponible pour les plugins → forcer la version 6.3.x

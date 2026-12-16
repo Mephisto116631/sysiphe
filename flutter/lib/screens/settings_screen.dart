@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_flavor.dart';
 import '../app_version.dart';
@@ -52,7 +53,7 @@ class SettingsSummary {
   });
 
   static Future<SettingsSummary> load(String userId) async {
-    final s = await SupabaseService.instance.getSettings(userId);
+    final s = await SupabaseService.instance.settings.getSettings(userId);
     String? email;
     try {
       email = GoogleAccount.currentEmail;
@@ -73,7 +74,7 @@ class SettingsSummary {
 
   static Future<Streak?> _streak(String userId) async {
     try {
-      final perfs = await SupabaseService.instance.getAllPerfs(userId);
+      final perfs = await SupabaseService.instance.perfs.getAllPerfs(userId);
       return computeStreak(perfs.map((p) => p.date), DateTime.now());
     } catch (_) {
       return null;
@@ -115,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _loadAvatar() async {
     if (widget.loadSummary != null) return; // tests : pas de réseau
     try {
-      final a = await SupabaseService.instance.getAvatar(widget.userId);
+      final a = await SupabaseService.instance.profiles.getAvatar(widget.userId);
       if (mounted) setState(() => _avatar = a);
     } catch (e, s) {
       logError(e, s, 'reglages.avatar');
@@ -130,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final before = _avatar;
     setState(() => _avatar = a);
     try {
-      await SupabaseService.instance.setAvatar(widget.userId, a);
+      await SupabaseService.instance.profiles.setAvatar(widget.userId, a);
       if (mounted) showSnack(context, 'Avatar enregistré');
     } catch (e) {
       if (!mounted) return;
@@ -152,7 +153,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// Ouvre une sous-page puis rafraîchit les résumés au retour.
   Future<void> _open(Widget page) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-    _load();
+    unawaited(_load());
   }
 
   Future<void> _logout() async {
@@ -165,10 +166,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await SupabaseService.instance.signOut();
     }
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
+    unawaited(Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const ProfileScreen()),
       (_) => false,
-    );
+    ));
   }
 
   @override
@@ -336,7 +337,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   secondary: const Icon(Icons.directions_run,
                       color: Colors.deepOrange),
                   title: const Text('Module Course (GPS)'),
-                  subtitle: Text(kCourse
+                  subtitle: const Text(kCourse
                       ? 'Activé · désactiver installe la version sans course'
                       : 'Suivi GPS des courses · tes données restent'),
                   value: kCourse,

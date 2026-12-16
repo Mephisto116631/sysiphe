@@ -44,7 +44,7 @@ class _AdminPushPageState extends State<AdminPushPage> {
   @override
   void initState() {
     super.initState();
-    (widget.loadProfiles ?? SupabaseService.instance.getProfiles)()
+    (widget.loadProfiles ?? SupabaseService.instance.profiles.getProfiles)()
         .then((p) => mounted ? setState(() => _profiles = p) : null)
         .catchError((Object e) {
       if (mounted) showSnack(context, errorText(e), error: true);
@@ -87,7 +87,7 @@ class _AdminPushPageState extends State<AdminPushPage> {
     setState(() => _sending = true);
     try {
       final send = widget.send ??
-          (id, b, m) => SupabaseService.instance.adminPushSettings(id,
+          (id, b, m) => SupabaseService.instance.settings.adminPushSettings(id,
               settings: b?.profile ?? const {},
               device: b?.device ?? const {},
               message: m);

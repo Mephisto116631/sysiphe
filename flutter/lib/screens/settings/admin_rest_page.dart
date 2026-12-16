@@ -53,7 +53,7 @@ class _AdminRestPageState extends State<AdminRestPage> {
   @override
   void initState() {
     super.initState();
-    (widget.load ?? SupabaseService.instance.getRestAdviceConfig)()
+    (widget.load ?? SupabaseService.instance.settings.getRestAdviceConfig)()
         .catchError((_) => const RestAdviceConfig())
         .then(_fill);
   }
@@ -141,7 +141,7 @@ class _AdminRestPageState extends State<AdminRestPage> {
     });
     setState(() => _saving = true);
     try {
-      await (widget.save ?? SupabaseService.instance.setRestAdviceConfig)(c);
+      await (widget.save ?? SupabaseService.instance.settings.setRestAdviceConfig)(c);
       if (mounted) showSnack(context, 'Enregistré pour tous les profils ✓');
     } catch (e) {
       if (mounted) showSnack(context, errorText(e), error: true);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../screens/profile_screen.dart' show ProfileScreen;
 import '../services/google_account.dart';
@@ -90,10 +91,10 @@ class _GoogleAccountCardState extends State<GoogleAccountCard> {
     await SessionStore.clear();
     await SupabaseService.instance.signOut();
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
+    unawaited(Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const ProfileScreen()),
       (_) => false,
-    );
+    ));
   }
 
   @override

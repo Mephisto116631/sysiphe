@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/course.dart';
@@ -17,9 +18,9 @@ class CourseOps {
   const CourseOps(this.load, this.save, this.delete);
 
   factory CourseOps.supabase(String userId) => CourseOps(
-        () => SupabaseService.instance.getCourses(userId),
-        SupabaseService.instance.saveCourse,
-        SupabaseService.instance.deleteCourse,
+        () => SupabaseService.instance.courses.getCourses(userId),
+        SupabaseService.instance.courses.saveCourse,
+        SupabaseService.instance.courses.deleteCourse,
       );
 }
 
@@ -127,7 +128,7 @@ class _CourseScreenState extends State<CourseScreen> {
       _finished = null;
       _t.reset();
       notifyDataChanged(); // Calendrier, Stats, Records
-      _load();
+      unawaited(_load());
     } catch (e) {
       if (mounted) showSnack(context, errorText(e));
     } finally {
@@ -288,7 +289,7 @@ class _CourseScreenState extends State<CourseScreen> {
         builder: (_) => CourseDetailPage(course: c, ops: _ops)));
     if (deleted == true) {
       notifyDataChanged();
-      _load();
+      unawaited(_load());
     }
   }
 

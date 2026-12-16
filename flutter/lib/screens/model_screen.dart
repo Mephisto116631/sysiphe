@@ -71,7 +71,7 @@ class _ModelScreenState extends State<ModelScreen> {
   Future<(Map<String, dynamic>, List<Perf>)> _loadRemote() async {
     final svc = SupabaseService.instance;
     final res = await Future.wait(
-        [svc.getSettings(widget.userId), svc.getAllPerfs(widget.userId)]);
+        [svc.settings.getSettings(widget.userId), svc.perfs.getAllPerfs(widget.userId)]);
     return (res[0] as Map<String, dynamic>, res[1] as List<Perf>);
   }
 
@@ -120,9 +120,9 @@ class _ModelScreenState extends State<ModelScreen> {
       // Coefficients : modèle commun à tous les profils (chacun recalcule ses
       // séries à sa prochaine ouverture). Poids : celui de l'admin.
       final all = m.toSettings();
-      await svc.setSharedModel(all);
-      await svc.saveSettings(widget.userId, {'weight': all['weight']});
-      final n = await svc.recalculateEfforts(
+      await svc.settings.setSharedModel(all);
+      await svc.settings.saveSettings(widget.userId, {'weight': all['weight']});
+      final n = await svc.perfs.recalculateEfforts(
         widget.userId,
         weight: m.weight,
         variantes: m.variantes,

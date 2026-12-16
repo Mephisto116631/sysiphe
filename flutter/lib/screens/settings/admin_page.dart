@@ -18,7 +18,7 @@ class AdminPage extends StatelessWidget {
   /// vérifié côté serveur) et ouvre le partage Android.
   Future<void> _exportAll(BuildContext context) async {
     try {
-      final (csv, n) = await SupabaseService.instance.exportAllPerfsCsv();
+      final (csv, n) = await SupabaseService.instance.profiles.exportAllPerfsCsv();
       final d = DateTime.now();
       final name = 'sysiphe-export-${d.year}-'
           '${d.month.toString().padLeft(2, '0')}-'

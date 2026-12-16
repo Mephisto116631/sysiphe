@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/profile.dart';
 import '../services/google_account.dart';
@@ -33,7 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _error = null;
     });
     try {
-      final profiles = await SupabaseService.instance.getProfiles();
+      final profiles = await SupabaseService.instance.profiles.getProfiles();
       setState(() {
         _profiles = profiles;
         _loading = false;
@@ -54,7 +55,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (!await askPinAndClaim(context, profile)) return;
       } else {
         try {
-          final r = await SupabaseService.instance.claimProfile(profile.id);
+          final r = await SupabaseService.instance.profiles.claimProfile(profile.id);
           if (r != ClaimResult.ok) throw Exception(r.name);
         } catch (e) {
           if (!mounted) return;
@@ -65,12 +66,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       }
     }
-    unawaited(SupabaseService.instance.touchLogin(profile.id));
+    unawaited(SupabaseService.instance.profiles.touchLogin(profile.id));
     await SessionStore.save(profile); // plus de PIN aux prochaines ouvertures
     if (!mounted) return;
-    Navigator.of(context).pushReplacement(
+    unawaited(Navigator.of(context).pushReplacement(
       MaterialPageRoute(builder: (_) => HomeScreen(profile: profile)),
-    );
+    ));
   }
 
   /// « Se connecter avec Google » : les profils associés à ce compte
@@ -110,12 +111,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final (name, pin) = res;
     try {
       final profile =
-          await SupabaseService.instance.createProfile(name, pin: pin);
+          await SupabaseService.instance.profiles.createProfile(name, pin: pin);
       await SessionStore.save(profile);
       if (!mounted) return;
-      Navigator.of(context).pushReplacement(
+      unawaited(Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (_) => HomeScreen(profile: profile)),
-      );
+      ));
     } catch (e) {
       if (!mounted) return;
       final dup = '$e'.contains('duplicate') || '$e'.contains('23505');
@@ -263,9 +264,9 @@ class _ProfileCard extends StatelessWidget {
               ),
               if (profile.hasPin) ...[
                 const SizedBox(height: 4),
-                Row(
+                const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: const [
+                  children: [
                     Icon(Icons.lock, size: 12, color: AppTheme.textSecondary),
                     SizedBox(width: 3),
                     Text('PIN',

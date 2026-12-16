@@ -50,7 +50,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
     setState(() { _loading = true; _error = null; });
     try {
       // Tout l'historique : jours actifs et repos le plus efficace.
-      final perfs = await SupabaseService.instance.getAllPerfs(widget.userId);
+      final perfs = await SupabaseService.instance.perfs.getAllPerfs(widget.userId);
       final days = <DateTime, int>{};
       for (final p in perfs) {
         final k = DateTime(p.date.year, p.date.month, p.date.day);
@@ -60,7 +60,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       if (kCourse) {
         try {
           for (final c
-              in await SupabaseService.instance.getCourses(widget.userId)) {
+              in await SupabaseService.instance.courses.getCourses(widget.userId)) {
             runs.add(c.date);
           }
         } catch (_) {/* courses indisponibles : calendrier des séries */}
@@ -619,7 +619,7 @@ class _NextSession extends StatelessWidget {
 /// séances (chaque exercice comparé à sa propre moyenne).
 class BestRest extends StatelessWidget {
   final List<Perf> perfs;
-  const BestRest({required this.perfs});
+  const BestRest({super.key, required this.perfs});
 
   static String _pct(double s) {
     final d = ((s - 1) * 100).round();

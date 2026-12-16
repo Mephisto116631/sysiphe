@@ -89,11 +89,11 @@ class _RecordsScreenState extends State<RecordsScreen> {
   Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
-      final all = await SupabaseService.instance.getAllPerfs(widget.userId);
+      final all = await SupabaseService.instance.perfs.getAllPerfs(widget.userId);
       var course = <CourseRecord>[];
       if (kCourse) {
         try {
-          final c = await SupabaseService.instance.getCourses(widget.userId);
+          final c = await SupabaseService.instance.courses.getCourses(widget.userId);
           if (c.isNotEmpty) course = courseRecords(c);
         } catch (_) {/* courses indisponibles */}
       }

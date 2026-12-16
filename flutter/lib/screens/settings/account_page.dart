@@ -42,7 +42,7 @@ class _AccountPageState extends State<AccountPage> {
       _error = null;
     });
     try {
-      final p = await (widget.loadProfiles ?? _svc.getProfiles)();
+      final p = await (widget.loadProfiles ?? _svc.profiles.getProfiles)();
       if (!mounted) return;
       setState(() {
         _profiles = p;
@@ -81,7 +81,7 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> _addProfile() async {
     final name = await askName(context, 'Nouveau profil');
     if (name == null) return;
-    await _run(() => _svc.createProfile(name), 'Profil « $name » créé');
+    await _run(() => _svc.profiles.createProfile(name), 'Profil « $name » créé');
   }
 
   Future<void> _renameProfile(Profile p) async {
@@ -89,7 +89,7 @@ class _AccountPageState extends State<AccountPage> {
         await askName(context, 'Renommer « ${p.name} »', initial: p.name);
     if (name == null) return;
     await _run(() async {
-      await _svc.renameProfile(p.id, name);
+      await _svc.profiles.renameProfile(p.id, name);
       if (p.id == widget.current.id) {
         // Garder le profil mémorisé à jour pour les prochaines ouvertures.
         await SessionStore.save(
@@ -104,7 +104,7 @@ class _AccountPageState extends State<AccountPage> {
         ok: 'Supprimer')) {
       return;
     }
-    await _run(() => _svc.deleteProfile(p.id), 'Profil « ${p.name} » supprimé');
+    await _run(() => _svc.profiles.deleteProfile(p.id), 'Profil « ${p.name} » supprimé');
   }
 
   Future<void> _changePin() async {
@@ -147,7 +147,7 @@ class _AccountPageState extends State<AccountPage> {
                 return;
               }
               try {
-                await _svc.setPin(widget.current.id, ctrl1.text);
+                await _svc.profiles.setPin(widget.current.id, ctrl1.text);
                 if (ctx.mounted) Navigator.pop(ctx);
                 if (mounted) showSnack(context, 'PIN mis à jour');
               } catch (e) {

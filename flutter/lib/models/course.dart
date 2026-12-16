@@ -34,7 +34,7 @@ class TracePoint {
         s.round(),
       ];
 
-  factory TracePoint.fromJson(List l) => TracePoint(
+  factory TracePoint.fromJson(List<dynamic> l) => TracePoint(
       (l[0] as num).toDouble(),
       (l[1] as num).toDouble(),
       (l[2] as num).toDouble(),
@@ -91,7 +91,8 @@ class KmReached extends TrackEvent {
   final int splitS;
   const KmReached(this.km, this.splitS);
   @override
-  bool operator ==(Object o) => o is KmReached && o.km == km && o.splitS == splitS;
+  bool operator ==(Object other) =>
+      other is KmReached && other.km == km && other.splitS == splitS;
   @override
   int get hashCode => Object.hash(km, splitS);
   @override

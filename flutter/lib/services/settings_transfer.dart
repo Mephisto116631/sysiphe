@@ -43,8 +43,8 @@ Future<void> applyDevicePrefs(Map<String, Object> device) async {
 Future<int> recalcPlancheEfforts(String userId) async {
   if (!Perf.plancheEnabled) return 0;
   final svc = SupabaseService.instance;
-  final m = EffortModel.fromSettings(await svc.getSettings(userId));
-  return svc.recalculateEfforts(userId,
+  final m = EffortModel.fromSettings(await svc.settings.getSettings(userId));
+  return svc.perfs.recalculateEfforts(userId,
       weight: m.weight,
       variantes: m.variantes,
       formes: m.formes,
@@ -55,7 +55,7 @@ Future<int> recalcPlancheEfforts(String userId) async {
 /// Fichier de paramètres du profil : réglages du profil et de l'appareil.
 Future<SettingsBundle> exportBundle(String userId, {String? profileName}) async =>
     SettingsBundle.from(
-      settings: await SupabaseService.instance.getSettings(userId),
+      settings: await SupabaseService.instance.settings.getSettings(userId),
       device: await readDevicePrefs(),
       profileName: profileName,
       now: DateTime.now(),
@@ -65,8 +65,8 @@ Future<SettingsBundle> exportBundle(String userId, {String? profileName}) async 
 Future<void> importBundle(String userId, SettingsBundle b) async {
   final svc = SupabaseService.instance;
   if (b.profile.isNotEmpty) {
-    await svc.saveSettings(userId, b.profile);
-    applyProfilePrefs(await svc.getSettings(userId));
+    await svc.settings.saveSettings(userId, b.profile);
+    applyProfilePrefs(await svc.settings.getSettings(userId));
     if (b.profile.keys.any(kEffortKeys.contains)) {
       await recalcPlancheEfforts(userId);
     }
@@ -131,7 +131,7 @@ String _modelKey(String userId) => 'effort_model_applied_$userId';
 /// téléphone) : recalcule les efforts de planche du profil. true si fait.
 Future<bool> applySharedModelIfChanged(String userId) async {
   if (!Perf.plancheEnabled) return false;
-  final m = await SupabaseService.instance.getSharedModel();
+  final m = await SupabaseService.instance.settings.getSharedModel();
   if (m == null || m.version.isEmpty) return false;
   if (await UiPrefs.getString(_modelKey(userId)) == m.version) return false;
   try {

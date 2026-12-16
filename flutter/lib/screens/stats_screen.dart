@@ -97,7 +97,7 @@ class _StatsScreenState extends State<StatsScreen> {
     });
     try {
       final all = widget.initialPerfs ??
-          await SupabaseService.instance.getAllPerfs(widget.userId);
+          await SupabaseService.instance.perfs.getAllPerfs(widget.userId);
       if (!mounted) return;
       final names = {
         for (final p in all)

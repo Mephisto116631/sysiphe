@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_flavor.dart';
 import '../models/profile.dart';
@@ -42,7 +43,7 @@ class _HomeScreenState extends State<HomeScreen> {
     isAdminNotifier.value = false;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _checkAccess();
-      _loadRole();
+      unawaited(_loadRole());
       // Une fenêtre à la fois : nouveautés de la version installée, message
       // de l'admin, puis mise à jour éventuelle.
       if (mounted) await showNewsIfUpdated(context);
@@ -50,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // Nouvelle version ? Signalée discrètement (rien si à jour ou hors ligne).
       if (mounted && !_updateChecked) {
         _updateChecked = true;
-        checkAndOfferUpdate(context, silent: true);
+        unawaited(checkAndOfferUpdate(context, silent: true));
       }
     });
     final uid = widget.profile.id;
@@ -67,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Rôle du profil (admin / user) lu côté serveur : options
   /// d'administration (export, suppression de profils).
   Future<void> _loadRole() async {
-    final admin = await SupabaseService.instance.isAdmin(widget.profile.id);
+    final admin = await SupabaseService.instance.profiles.isAdmin(widget.profile.id);
     if (!mounted || admin == isAdminNotifier.value) return;
     setState(() => isAdminNotifier.value = admin);
   }
@@ -77,7 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final uid = widget.profile.id;
     Map<String, dynamic> s;
     try {
-      s = await SupabaseService.instance.getSettings(uid);
+      s = await SupabaseService.instance.settings.getSettings(uid);
       applyProfilePrefs(s);
     } catch (_) {
       return; // hors ligne : réglages par défaut
@@ -114,9 +115,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final svc = SupabaseService.instance;
     final p = widget.profile;
     try {
-      if (await svc.isMember(p.id)) return;
+      if (await svc.profiles.isMember(p.id)) return;
       if (!p.hasPin) {
-        await svc.claimProfile(p.id);
+        await svc.profiles.claimProfile(p.id);
         return;
       }
     } catch (_) {
@@ -129,10 +130,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (ok || !mounted) return;
     await SessionStore.clear();
     if (!mounted) return;
-    Navigator.of(context).pushAndRemoveUntil(
+    unawaited(Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const ProfileScreen()),
       (_) => false,
-    );
+    ));
   }
 
   @override
@@ -154,19 +155,19 @@ class _HomeScreenState extends State<HomeScreen> {
         unselectedFontSize: 10,
         currentIndex: idx,
         onTap: (i) => setState(() => _idx = i),
-        items: [
-          const BottomNavigationBarItem(
+        items: const [
+          BottomNavigationBarItem(
               icon: Icon(Icons.fitness_center), label: 'Saisie'),
           if (kCourse)
-            const BottomNavigationBarItem(
+            BottomNavigationBarItem(
                 icon: Icon(Icons.directions_run), label: 'Course'),
-          const BottomNavigationBarItem(
+          BottomNavigationBarItem(
               icon: Icon(Icons.bar_chart), label: 'Stats'),
-          const BottomNavigationBarItem(
+          BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month), label: 'Calendrier'),
-          const BottomNavigationBarItem(
+          BottomNavigationBarItem(
               icon: Icon(Icons.emoji_events), label: 'Records'),
-          const BottomNavigationBarItem(
+          BottomNavigationBarItem(
               icon: Icon(Icons.settings), label: 'Réglages'),
         ],
       ),

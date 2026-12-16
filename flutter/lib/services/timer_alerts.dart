@@ -130,7 +130,9 @@ class TimerAlerts {
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin>();
-      for (final n in await android?.getActiveNotifications() ?? const []) {
+      final active = await android?.getActiveNotifications() ??
+          const <ActiveNotification>[];
+      for (final n in active) {
         if (_ours(n.id)) ids.add(n.id!);
       }
     } catch (_) {/* Android < 6 : seulement les programmées */}
