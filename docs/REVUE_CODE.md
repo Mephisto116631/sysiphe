@@ -7,6 +7,10 @@
 > Chaque constat donne sa **gravité**, l'**endroit** dans le code, la **bonne pratique** concernée et une
 > **recommandation**. Le [plan d'action](#plan-daction) en fin de document reprend tout, par priorité, à
 > cocher comme dans `PLAN.md`.
+>
+> **Mise à jour du 16/12/2026** : le site web est **mis de côté** (voir [`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+> Les constats qui ne concernent que lui restent décrits mais sont marqués **sans suite** ; ceux de la colonne
+> « Tout de suite » qui concernent l'app, la base et les sauvegardes sont corrigés (statut sous chaque constat).
 
 ## Sommaire
 
@@ -78,6 +82,9 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### H1. Site : historique tronqué à 1 000 séries
 
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
+
 - **Où** : `supabase_io.py:57` (`load_data`)
 - **Constat** : `select("*").eq("user_id", uid).execute()` sans `range()` ni `order()`. Supabase renvoie au
   plus 1 000 lignes : au-delà, le site affiche un historique **incomplet et arbitraire** (pas d'ordre imposé,
@@ -88,6 +95,9 @@ la logique la plus délicate (file d'attente hors ligne).
   ajouter un test avec un faux client qui renvoie 1 000 puis 260 lignes.
 
 ### H2. Site : l'effort affiché diffère de celui de l'app
+
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
 
 - **Où** : `supabase_io.py:89-97` (`load_data`), `supabase_io.py:302-335` (`load_user_settings`)
 - **Constat** : le site **recalcule** `effort_pondere` à l'affichage au lieu d'utiliser la valeur en base, et :
@@ -110,6 +120,9 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### H3. Sauvegarde Google Drive incomplète
 
+> **Statut : corrigé** (16/12/2026) — `courses`, `weight_log` et `app_config` ajoutées à `TABLES` ; rappel dans `backup/README.md` d'ajouter toute nouvelle table. ⚠️ À recopier dans Apps Script pour prendre effet.
+
+
 - **Où** : `backup/google-drive/Code.gs:16-21`
 - **Constat** : la sauvegarde **recommandée** (le NAS est abandonné d'après `PLAN.md`) ne copie que `perfs`,
   `profiles`, `user_settings` et `profile_members`. Les tables ajoutées depuis ne sont **pas sauvegardées** :
@@ -122,6 +135,9 @@ la logique la plus délicate (file d'attente hors ligne).
   restauration à blanc une fois par trimestre (cf. `SETUP.md`).
 
 ### H4. Empreintes de PIN faibles, et copiées dans Google Drive
+
+> **Statut : point 1 corrigé** (16/12/2026) — `pin_hash` retiré du CSV `profiles` (`EXCLURE` dans `Code.gs`), conséquence documentée dans `backup/README.md` (PIN à redéfinir après une restauration depuis Drive). Point 2 (bcrypt) : à faire. Les CSV déjà présents dans Drive contiennent encore `pin_hash` : les supprimer à la main ou attendre leur purge (60 jours).
+
 
 - **Où** : `supabase/migrations/20261109113027_profile_auth_step1.sql:36-38` (`pin_digest`),
   `backup/google-drive/Code.gs:18` et `:57` (`select=*` sur `profiles`)
@@ -158,10 +174,14 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### M2. Dépendances non figées : builds non reproductibles
 
+> **Statut : corrigé pour l'app** (16/12/2026) — `pubspec.lock` versionné (résolu avec Flutter 3.24.3, celui de la CI), pris en compte par la vérification de version de `ci.yml` (v2.32.1) ; Dependabot activé pour les actions GitHub (`.github/dependabot.yml`). Pas de Dependabot pour les paquets Dart : bloqués sur Flutter 3.24, ses PR échoueraient presque toutes ; à revoir avec la montée de Flutter. `requirements.txt` : sans suite (site mis de côté).
+
+
 - **Où** : `flutter/.gitignore:6` (`pubspec.lock`), `requirements.txt`, `ci.yml` (`pip install pandas numpy pytest`)
 - **Constat** : pour une **application** (pas une bibliothèque), `pubspec.lock` doit être versionné. Sans lui,
-  chaque CI résout de nouvelles versions : pendant cette revue, `flutter pub get` a changé 144 paquets et fait
-  apparaître un avertissement de dépréciation (`anonKey` → `publishableKey`, `main.dart:30`). Côté Python,
+  chaque CI résout les **dernières** versions compatibles des 144 paquets (directs et indirects) : la résolution
+  du jour fait par exemple apparaître un avertissement de dépréciation (`anonKey` → `publishableKey`,
+  `main.dart:30`), et deux builds du même commit à quelques semaines d'écart peuvent différer. Côté Python,
   aucune version n'est fixée alors que le code utilise `width='stretch'`, qui n'existe que dans les
   versions récentes de Streamlit.
 - **Bonne pratique** : builds reproductibles ; montée de version volontaire et testée.
@@ -213,6 +233,9 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### M6. Valeurs par défaut divergentes entre l'app et le site
 
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
+
 - **Où** : `supabase_io.py:14`, `:319`, `:331` et `app.py:60` (`"weight": 97`)
 - **Constat** : la v2.30.2 a supprimé le poids supposé de 97 kg dans l'app (« un profil sans poids se le
   voit demander »), mais le site l'utilise encore, et calcule donc des efforts avec un poids inventé.
@@ -221,6 +244,9 @@ la logique la plus délicate (file d'attente hors ligne).
   l'app ») ; centraliser les constantes partagées (cf. fichier de cas de référence en H2).
 
 ### M7. Site : cache de données partagé entre les visiteurs
+
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
 
 - **Où** : `supabase_io.py:48` (`@st.cache_data(ttl=60)` sur `load_data`), `app.py:123` (`st.cache_data.clear()`)
 - **Constat** : `st.cache_data` est **global au serveur**, pas propre à un navigateur. Les séries d'un profil
@@ -235,6 +261,9 @@ la logique la plus délicate (file d'attente hors ligne).
   `st.cache_data.clear()`.
 
 ### M8. Code mort côté site
+
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
 
 - **Où** : `supabase_io.py` (10 fonctions `@ecriture` : `insert_perfs`, `delete_perfs`, `set_pin`,
   `create_profile`, `rename_profile`, `delete_profile`, `update_exercise_name`, `recalculate_all_efforts`,
@@ -279,6 +308,9 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### B2. Python : typage et style
 
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
+
 - **Où** : `data.py:31-33`, `supabase_io.py:50-51,116,341-342` (`dict = None` → `dict | None = None`) ;
   imports dans les fonctions (`supabase_io.py:30,110,139,183,221,247,347`) ; mélange de
   `use_container_width=True` (déprécié) et `width='stretch'`
@@ -286,6 +318,9 @@ la logique la plus délicate (file d'attente hors ligne).
   uniformiser sur `width='stretch'` ; ajouter `mypy` en mode souple.
 
 ### B3. Dates sans fuseau horaire côté site
+
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
 
 - **Où** : `ui_stats.py:124`, `ui_stats.py:346`, `data.py:206` (`datetime.now()`)
 - **Constat** : Streamlit Cloud tourne en UTC. Entre minuit et 1 h (2 h l'été) à Paris, « aujourd'hui » est
@@ -309,6 +344,9 @@ la logique la plus délicate (file d'attente hors ligne).
 - **Recommandation** : préfixer ces cellules d'une apostrophe dans la fonction `q()`.
 
 ### B6. Site : API privée et attentes fixes
+
+> **Statut : sans suite** — site mis de côté le 16/12/2026 ([`SITE_WEB_ARRET.md`](SITE_WEB_ARRET.md)).
+
 
 - **Où** : `auth.py:201`, `auth.py:305` (`supabase.auth._storage`) ; `auth.py:125` (`time.sleep(1.5)` à
   chaque nouvelle session), `auth.py:226`
@@ -335,34 +373,39 @@ la logique la plus délicate (file d'attente hors ligne).
 ## Plan d'action
 
 Ordre conseillé : d'abord ce qui touche aux **données** (exactitude, sauvegarde), ensuite l'**outillage** qui
-évite les régressions, enfin le **refactoring**.
+évite les régressions, enfin le **refactoring**. `[~]` = sans suite (comme dans `PLAN.md`).
 
 ### Tout de suite (petites PR, risque faible)
 
-- [ ] **H4.1** Sauvegarde : exclure `pin_hash` du CSV `profiles`
-- [ ] **H3** Sauvegarde : ajouter `courses`, `weight_log`, `app_config` ; relancer `sauvegarder()` à la main
-- [ ] **H1** Site : paginer `load_data`
-- [ ] **H2** Site : afficher `effort_pondere` de la base au lieu de le recalculer
-- [ ] **M6** Site : plus de poids par défaut à 97 kg
-- [ ] **M2** Committer `pubspec.lock`, figer `requirements.txt`, activer Dependabot
+- [x] **H4.1** Sauvegarde : exclure `pin_hash` du CSV `profiles`
+- [x] **H3** Sauvegarde : ajouter `courses`, `weight_log`, `app_config`
+- [ ] **Toi** : recopier `backup/google-drive/Code.gs` dans Apps Script, lancer `sauvegarder()` une fois, vérifier
+      les 7 fichiers dans Drive ; supprimer (ou laisser purger) les anciens `profiles-….csv` qui contiennent `pin_hash`
+- [~] **H1** Site : paginer `load_data` — sans suite, site mis de côté
+- [~] **H2** Site : afficher `effort_pondere` de la base au lieu de le recalculer — sans suite, site mis de côté
+- [~] **M6** Site : plus de poids par défaut à 97 kg — sans suite, site mis de côté
+- [x] **M2** Committer `pubspec.lock` (v2.32.1), Dependabot pour les actions GitHub ;
+      `requirements.txt` sans suite (site mis de côté)
 
 ### Ensuite (outillage, sécurité)
 
-- [ ] **M1** Supprimer les replis de transition (app et site) ; `isMember()` refuse sans session
+- [ ] **M1** Supprimer les replis de transition de l'app ; `isMember()` refuse sans session (site : sans suite)
 - [ ] **H4.2** PIN : migration vers bcrypt (`pgcrypto`), conversion au prochain PIN correct
-- [ ] **H2** Fichier de cas de référence de l'effort, lu par les tests Python et Dart
-- [ ] **M9** CI : `ruff`, actions épinglées par SHA, secrets via `env:`, couverture
-- [ ] **M7** Site : cache des séries par session
-- [ ] **M8** Site : supprimer le code mort
-- [ ] **M3** Journal d'erreurs (app et site) au lieu des `catch` vides
-- [ ] **B3** Site : dates au fuseau `Europe/Paris`
+- [~] **H2** Fichier de cas de référence de l'effort, lu par les tests Python et Dart — sans suite (plus de
+      seconde implémentation à tenir alignée)
+- [ ] **M9** CI : actions épinglées par SHA, secrets via `env:`, couverture (`ruff` : sans suite)
+- [~] **M7** Site : cache des séries par session — sans suite
+- [~] **M8** Site : supprimer le code mort — sans suite (le code du site part en bloc dans `archive/` si le
+      site est éteint, cf. `SITE_WEB_ARRET.md`)
+- [ ] **M3** Journal d'erreurs de l'app au lieu des `catch` vides (site : sans suite)
+- [~] **B3** Site : dates au fuseau `Europe/Paris` — sans suite
 
 ### Au fil de l'eau (refactoring, une PR par domaine)
 
 - [ ] **M5** Injection du client dans les services + tests de la file hors ligne
 - [ ] **M4** Découper `SupabaseService` en dépôts ; sortir l'état de `SaisieScreen` et `Chrono`
 - [ ] **B1** Règles d'analyse plus strictes, 0 remarque
-- [ ] **B2, B4, B5, B6, B7** Petites corrections
+- [ ] **B4, B5, B7** Petites corrections (B2, B6 : sans suite, site mis de côté)
 
 ---
 
