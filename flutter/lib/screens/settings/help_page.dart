@@ -57,6 +57,13 @@ const kHelp = <HelpSection>[
         'cycles s\'ajoutent à tes séries du jour, avec sa catégorie (et pour la '
         'planche, la variante de la dernière fois et l\'effort). Sinon : '
         'Cardio. Un exercice compté en Reps ou en Kg ne peut pas être pris.',
+    'Le minuteur retient ses réglages par exercice : choisis « Planche » et '
+        'il reprend le Tabata ou les temps de la dernière fois. Sur la carte '
+        'd\'un exercice en secondes, « Minuteur (Tabata, HIIT…) » l\'ouvre '
+        'directement sur cet exercice.',
+    '« Série supplémentaire » (écran du minuteur) : choisis le nombre de '
+        'séries et les réglages (les tiens ou un préréglage) ; elles '
+        's\'ajoutent à la suite de tes séries du jour, sans rien ressaisir.',
   ]),
   HelpSection(Icons.accessibility_new, 'La planche', [
     'Réglages → Exercices → Planche : active ou désactive la planche pour ton '

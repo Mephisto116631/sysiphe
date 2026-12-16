@@ -29,9 +29,14 @@ class MinuteurScreen extends StatefulWidget {
   final Future<List<Perf>> Function()? loadHistory;
   final Future<EffortSettings> Function()? loadEffort;
 
+  /// Ouvert depuis une carte de la Saisie : exercice déjà choisi, avec les
+  /// réglages du minuteur utilisés la dernière fois pour lui.
+  final String? exercise;
+
   const MinuteurScreen(
       {super.key,
       this.userId,
+      this.exercise,
       this.save,
       this.firstSerie,
       this.loadHistory,
@@ -45,6 +50,15 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     with WidgetsBindingObserver {
   static const _prefKey = 'minuteur_config'; // « prep,work,rest,cycles »
   static const _prefName = 'minuteur_exercice';
+
+  /// Réglages utilisés la dernière fois pour un exercice (« Planche » →
+  /// Tabata…), repris quand on le choisit.
+  static String _exerciseKey(String name) =>
+      '$_prefKey:${name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ')}';
+
+  /// Séance en cours lancée par « Série supplémentaire » : enregistrée
+  /// directement à la suite de l'exercice, sans redemander son nom.
+  bool _extra = false;
 
   /// Exercice fait au minuteur (facultatif) : repris à l'enregistrement.
   final _name = TextEditingController();
@@ -100,25 +114,39 @@ class _MinuteurScreenState extends State<MinuteurScreen>
   Future<void> _loadConfig() async {
     try {
       final p = await SharedPreferences.getInstance();
-      final v =
-          (p.getString(_prefKey) ?? '').split(',').map(int.tryParse).toList();
-      if (v.length == 4 && !v.contains(null) && mounted) {
-        setState(() => _cfg = IntervalConfig(
-            prep: v[0]!, work: v[1]!, rest: v[2]!, cycles: v[3]!));
-      }
-      final name = p.getString(_prefName);
-      if (name != null && mounted) setState(() => _name.text = name);
+      final name = widget.exercise ?? p.getString(_prefName);
+      final cfg = (name == null || name.trim().isEmpty
+              ? null
+              : IntervalConfig.decode(p.getString(_exerciseKey(name)))) ??
+          IntervalConfig.decode(p.getString(_prefKey));
+      if (!mounted) return;
+      setState(() {
+        if (cfg != null) _cfg = cfg;
+        if (name != null) _name.text = name;
+      });
     } catch (e, s) {
       logError(e, s, 'minuteur.lire_reglages');
+    }
+  }
+
+  /// Exercice choisi dans les suggestions : ses réglages de la dernière fois.
+  Future<void> _exerciseChosen(String name) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final cfg = IntervalConfig.decode(p.getString(_exerciseKey(name)));
+      if (cfg != null && mounted) setState(() => _cfg = cfg);
+    } catch (e, s) {
+      logError(e, s, 'minuteur.reglages_exercice');
     }
   }
 
   Future<void> _saveConfig() async {
     try {
       final p = await SharedPreferences.getInstance();
-      await p.setString(
-          _prefKey, '${_cfg.prep},${_cfg.work},${_cfg.rest},${_cfg.cycles}');
-      await p.setString(_prefName, _name.text.trim());
+      final name = _name.text.trim();
+      await p.setString(_prefKey, _cfg.encode());
+      await p.setString(_prefName, name);
+      if (name.isNotEmpty) await p.setString(_exerciseKey(name), _cfg.encode());
     } catch (e, s) {
       logError(e, s, 'minuteur.enregistrer_reglages');
     }
@@ -144,15 +172,19 @@ class _MinuteurScreenState extends State<MinuteurScreen>
 
   // ---------------------------------------------------------------- contrôle
 
-  void _start() {
-    final plan = IntervalPlan(_cfg);
+  /// Démarre avec les réglages de l'écran, ou avec [extra] (« Série
+  /// supplémentaire » : préréglage choisi, réglages de l'écran inchangés).
+  void _start({IntervalConfig? extra}) {
+    final cfg = extra ?? _cfg;
+    final plan = IntervalPlan(cfg);
     if (plan.phases.isEmpty) return;
     FocusManager.instance.primaryFocus?.unfocus();
-    _saveConfig();
+    if (extra == null) _saveConfig();
     TimerAlerts.requestPermission();
     WakelockPlus.enable();
     setState(() {
       _plan = plan;
+      _extra = extra != null;
       _running = true;
       _paused = false;
       _done = false;
@@ -162,7 +194,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
       _skipped = Duration.zero;
       _lastIndex = -1;
       _lastSec = -1;
-      _log = IntervalLog(_cfg);
+      _log = IntervalLog(cfg);
       _phaseStart = Duration.zero;
       _offered = false;
     });
@@ -221,13 +253,21 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     _offered = true;
     if (!mounted) return;
     final typed = _name.text.trim();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (_) => IntervalSaveDialog(
-          log: log,
-          initialName: typed.isNotEmpty ? typed : intervalExerciseName(log.config),
-          history: _history),
-    );
+    final typedKnown = findExercise(_history, typed);
+    // Série supplémentaire d'un exercice nommé : enregistrée directement.
+    final direct = _extra &&
+        typed.isNotEmpty &&
+        (typedKnown == null || typedKnown.countsSeconds);
+    final name = direct
+        ? typed
+        : await showDialog<String>(
+            context: context,
+            builder: (_) => IntervalSaveDialog(
+                log: log,
+                initialName:
+                    typed.isNotEmpty ? typed : intervalExerciseName(log.config),
+                history: _history),
+          );
     if (name == null || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -291,6 +331,19 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     } catch (_) {
       return 1;
     }
+  }
+
+  /// « Série supplémentaire » : choix du préréglage et du nombre de séries,
+  /// puis le minuteur démarre ; les séries s'ajoutent à la suite.
+  Future<void> _extraSets() async {
+    final name = _name.text.trim();
+    final cfg = await showModalBottomSheet<IntervalConfig>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => ExtraSetSheet(
+          current: _cfg, exercise: name.isEmpty ? null : name),
+    );
+    if (cfg != null && mounted) _start(extra: cfg);
   }
 
   void _pauseResume() {
@@ -421,6 +474,7 @@ class _MinuteurScreenState extends State<MinuteurScreen>
             suggestions: secondsExercises(_history),
             label: 'Exercice (facultatif)',
             onChanged: () => setState(() {}),
+            onSelected: _exerciseChosen,
           ),
           KnownExerciseHint(known: findExercise(_history, _name.text)),
           const SizedBox(height: 12),
@@ -428,9 +482,9 @@ class _MinuteurScreenState extends State<MinuteurScreen>
             spacing: 8,
             runSpacing: 4,
             children: [
-              for (final p in _presets)
+              for (final p in kIntervalPresets)
                 ActionChip(
-                  label: Text(p.$1),
+                  label: Text('${p.$1} ×${p.$2.cycles}'),
                   onPressed: () => setState(() => _cfg = p.$2),
                 ),
             ],
@@ -518,6 +572,18 @@ class _MinuteurScreenState extends State<MinuteurScreen>
               label: const Text('Démarrer', style: TextStyle(fontSize: 18)),
             ),
           ),
+          if (widget.userId != null) ...[
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                key: const ValueKey('minuteur-extra'),
+                onPressed: _extraSets,
+                icon: const Icon(Icons.add),
+                label: const Text('Série supplémentaire'),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           Text(
             'Le téléphone vibre à chaque changement et sur les 3 dernières '
@@ -533,24 +599,6 @@ class _MinuteurScreenState extends State<MinuteurScreen>
     );
   }
 
-  static const _presets = <(String, IntervalConfig)>[
-    (
-      'Tabata 20/10 ×8',
-      IntervalConfig(prep: 10, work: 20, rest: 10, cycles: 8)
-    ),
-    (
-      'HIIT 40/20 ×10',
-      IntervalConfig(prep: 10, work: 40, rest: 20, cycles: 10)
-    ),
-    (
-      'Gainage 45/30 ×4',
-      IntervalConfig(prep: 5, work: 45, rest: 30, cycles: 4)
-    ),
-    (
-      'Libre, repos 1:00 ×5',
-      IntervalConfig(prep: 5, work: 0, rest: 60, cycles: 5)
-    ),
-  ];
 
   // ----- en cours / terminé
 
@@ -859,6 +907,9 @@ class ExerciseNameField extends StatefulWidget {
   final String label;
   final VoidCallback onChanged;
 
+  /// Suggestion choisie (après [onChanged]).
+  final ValueChanged<String>? onSelected;
+
   /// Clé du champ de texte lui-même (tests).
   final Key? fieldKey;
 
@@ -868,6 +919,7 @@ class ExerciseNameField extends StatefulWidget {
       required this.suggestions,
       required this.label,
       required this.onChanged,
+      this.onSelected,
       this.fieldKey});
 
   @override
@@ -895,7 +947,10 @@ class _ExerciseNameFieldState extends State<ExerciseNameField> {
                 e.toLowerCase().contains(q) && e.toLowerCase() != q)
             .take(6);
       },
-      onSelected: (_) => widget.onChanged(),
+      onSelected: (v) {
+        widget.onChanged();
+        widget.onSelected?.call(v);
+      },
       fieldViewBuilder: (context, ctrl, focus, onSubmit) => TextField(
         key: widget.fieldKey,
         controller: ctrl,
@@ -962,6 +1017,74 @@ class KnownExerciseHint extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// « Série supplémentaire » : nombre de séries, puis réglages à utiliser
+/// (ceux de l'écran ou un préréglage). Renvoie les réglages choisis, avec
+/// ce nombre de cycles, ou null.
+class ExtraSetSheet extends StatefulWidget {
+  final IntervalConfig current;
+  final String? exercise;
+  const ExtraSetSheet({super.key, required this.current, this.exercise});
+
+  @override
+  State<ExtraSetSheet> createState() => _ExtraSetSheetState();
+}
+
+class _ExtraSetSheetState extends State<ExtraSetSheet> {
+  int _count = 1;
+
+  @override
+  Widget build(BuildContext context) {
+    final ex = widget.exercise;
+    final options = <(String, IntervalConfig)>[
+      ('Mes réglages', widget.current),
+      for (final p in kIntervalPresets)
+        if (p.$2.encode() != widget.current.encode()) p,
+    ];
+    final small = Theme.of(context)
+        .textTheme
+        .bodySmall
+        ?.copyWith(color: AppTheme.textSecondary);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(ex == null ? 'Série supplémentaire' : 'Série supplémentaire · $ex',
+                style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+                ex == null
+                    ? 'Le nom de l\'exercice te sera demandé à la fin.'
+                    : 'Enregistrée directement à la suite de tes séries du jour.',
+                style: small),
+            const SizedBox(height: 8),
+            _StepperRow(
+              label: 'Séries',
+              value: '$_count',
+              onMinus: _count > 1 ? () => setState(() => _count--) : null,
+              onPlus: _count < 20 ? () => setState(() => _count++) : null,
+            ),
+            const SizedBox(height: 4),
+            for (final o in options)
+              Card(
+                child: ListTile(
+                  key: ValueKey('extra-${o.$1}'),
+                  title: Text(o.$1),
+                  subtitle: Text(o.$2.summary),
+                  trailing: const Icon(Icons.play_arrow),
+                  onTap: () => Navigator.pop(
+                      context, o.$2.copyWith(cycles: _count)),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

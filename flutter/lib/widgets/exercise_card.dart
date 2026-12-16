@@ -62,6 +62,9 @@ class ExerciseCard extends StatefulWidget {
   /// Repos de la Saisie : le chrono enchaîne la série suivante après lui.
   final RestTimer? rest;
 
+  /// Ouvre le minuteur sur cet exercice (exercices en secondes).
+  final VoidCallback? onTimer;
+
   const ExerciseCard({
     super.key,
     required this.exercice,
@@ -79,6 +82,7 @@ class ExerciseCard extends StatefulWidget {
     required this.ecartements,
     required this.onSave,
     this.rest,
+    this.onTimer,
     this.todaySets = const {},
   });
 
@@ -362,6 +366,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
                       if (mounted) _save();
                     });
                   }),
+              if (widget.onTimer != null)
+                MinuteurLink(onPressed: widget.onTimer!),
             ],
             if (k == CardKind.planche) ...[
               InkWell(
@@ -447,4 +453,22 @@ class _ExerciseCardState extends State<ExerciseCard> {
       ),
     );
   }
+}
+
+/// « Minuteur (Tabata, HIIT…) » sous le chrono d'une carte : ouvre le
+/// minuteur sur l'exercice, avec ses réglages de la dernière fois.
+class MinuteurLink extends StatelessWidget {
+  final VoidCallback onPressed;
+  const MinuteurLink({super.key, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: Alignment.centerRight,
+        child: TextButton.icon(
+          style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
+          onPressed: onPressed,
+          icon: const Icon(Icons.timer_outlined, size: 18),
+          label: const Text('Minuteur (Tabata, HIIT…)'),
+        ),
+      );
 }

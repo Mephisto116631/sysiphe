@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.36.0', '16 déc. 2026', 'Séries supplémentaires au minuteur', [
+    '➕ Minuteur : bouton « Série supplémentaire ». Choisis combien de '
+        'séries et avec quels réglages (les tiens, Tabata, HIIT…) : elles '
+        's\'ajoutent à la suite de l\'exercice, sans rien ressaisir.',
+    '⏱ Le minuteur retient tes réglages pour chaque exercice, et la carte '
+        'd\'un exercice en secondes l\'ouvre directement avec eux : fini les '
+        'temps de préparation qui ne correspondent pas.',
+  ]),
   ChangelogEntry('2.35.0', '16 déc. 2026', 'Minuteur libre et exercices reconnus', [
     '⏱ Minuteur : exercice « Libre ». Le temps monte, tu appuies sur '
         '« Fini » à la fin de la série, puis le repos est minuté.',
