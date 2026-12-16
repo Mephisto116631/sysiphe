@@ -2,14 +2,21 @@
 /// Logique pure (aucune dépendance Flutter) : facile à tester.
 enum IntervalKind { prep, work, rest }
 
+/// Durée réservée à un exercice libre : il se termine quand on appuie sur
+/// « Fini » (la phase est alors sautée), jamais tout seul en pratique.
+const kOpenWork = Duration(hours: 6);
+
 class IntervalConfig {
   final int prep; // secondes de préparation (0 = aucune)
-  final int work; // secondes d'exercice
+  final int work; // secondes d'exercice (0 = libre : « Fini » le termine)
   final int rest; // secondes de repos entre deux exercices (0 = aucun)
   final int cycles; // nombre d'exercices (cycles)
 
   const IntervalConfig(
       {this.prep = 5, this.work = 30, this.rest = 30, this.cycles = 4});
+
+  /// Exercice libre : pas de durée, on le termine soi-même.
+  bool get freeWork => work == 0;
 
   IntervalConfig copyWith({int? prep, int? work, int? rest, int? cycles}) =>
       IntervalConfig(
@@ -35,7 +42,11 @@ class IntervalPhase {
   final IntervalKind kind;
   final Duration duration;
   final int cycle; // 1-based ; 0 pour la préparation
-  const IntervalPhase(this.kind, this.duration, this.cycle);
+  const IntervalPhase(this.kind, this.duration, this.cycle,
+      {this.open = false});
+
+  /// Exercice libre : se termine avec « Fini », le temps monte.
+  final bool open;
 
   /// Titre court, ex. « Exercice 3/8 ».
   String title(int cycles) => switch (kind) {
@@ -44,7 +55,7 @@ class IntervalPhase {
         IntervalKind.rest => 'Repos',
       };
 
-  String get body => formatSeconds(duration.inSeconds);
+  String get body => open ? 'libre' : formatSeconds(duration.inSeconds);
 }
 
 /// Position dans le plan à un instant donné.
@@ -68,7 +79,9 @@ class IntervalPlan {
       out.add(IntervalPhase(IntervalKind.prep, Duration(seconds: c.prep), 0));
     }
     for (var i = 1; i <= c.cycles; i++) {
-      out.add(IntervalPhase(IntervalKind.work, Duration(seconds: c.work), i));
+      out.add(c.freeWork
+          ? IntervalPhase(IntervalKind.work, kOpenWork, i, open: true)
+          : IntervalPhase(IntervalKind.work, Duration(seconds: c.work), i));
       if (c.rest > 0 && i < c.cycles) {
         out.add(IntervalPhase(IntervalKind.rest, Duration(seconds: c.rest), i));
       }
@@ -78,6 +91,9 @@ class IntervalPlan {
 
   Duration get total =>
       phases.fold(Duration.zero, (a, p) => a + p.duration);
+
+  /// Exercices libres : durée totale inconnue d'avance.
+  bool get open => config.freeWork;
 
   /// Décalage de début de la phase [i].
   Duration startOf(int i) {
@@ -165,9 +181,10 @@ class IntervalLog {
   int get totalWorkS => rounds.fold(0, (a, r) => a + r.workS);
 }
 
-/// Nom proposé pour enregistrer la séance : « Tabata », « HIIT » ou
-/// « Intervalles ».
+/// Nom proposé pour enregistrer la séance : « Tabata », « HIIT »,
+/// « Séries libres » ou « Intervalles ».
 String intervalExerciseName(IntervalConfig c) {
+  if (c.freeWork) return 'Séries libres';
   if (c.work == 20 && c.rest == 10) return 'Tabata';
   if (c.work >= 30 && c.rest > 0 && c.rest <= c.work) return 'HIIT';
   return 'Intervalles';

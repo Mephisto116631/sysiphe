@@ -15,6 +15,13 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.35.0', '16 déc. 2026', 'Minuteur libre et exercices reconnus', [
+    '⏱ Minuteur : exercice « Libre ». Le temps monte, tu appuies sur '
+        '« Fini » à la fin de la série, puis le repos est minuté.',
+    '🏷 Nomme ton minuteur avec un exercice que tu fais déjà (ex. Planche) : '
+        'les cycles s\'ajoutent à tes séries du jour, dans sa catégorie. Pour '
+        'la planche, la variante de la dernière fois et l\'effort sont repris.',
+  ]),
   ChangelogEntry('2.34.0', '16 déc. 2026', 'Plus solide en coulisses', [
     '📶 Les séries enregistrées sans réseau sont mieux vérifiées : même si '
         'la connexion coupe pendant l\'envoi, elles ne sont jamais comptées '
