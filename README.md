@@ -93,7 +93,7 @@ Ensuite, les mises à jour se font depuis l'app : **Réglages → Mises à jour*
 ├── ui_stats.py, ui_helpers.py
 ├── data.py, test_data.py    Logique métier du site et ses tests
 ├── supabase/migrations/     Toutes les migrations appliquées en production
-├── supabase/a_appliquer/    Changements de base prêts, à appliquer à la main
+├── supabase/a_appliquer/    Changements de base prêts, à appliquer à la main (vide aujourd'hui)
 ├── backup/                  Sauvegardes quotidiennes (Google Drive ou NAS)
 ├── docs/                    Revue de code, note d'arrêt du site web
 ├── assets/logo/             Logo et icônes
@@ -174,7 +174,7 @@ Projet Supabase (région eu-west-1, nommé « Sysiphe » dans le tableau de bord
 |---------|------|-------------|
 | `id` | UUID (PK) | Identifiant du profil |
 | `name` | text | Nom affiché |
-| `pin_hash` | text \| null | Empreinte du PIN (`pin_digest`, null = pas de PIN). Illisible par les apps : tout passe par les RPC |
+| `pin_hash` | text \| null | Empreinte bcrypt du PIN (`pin_digest`, null = pas de PIN). Illisible par les apps : tout passe par les RPC |
 | `role` | text | `user` (défaut) ou `admin` (onglet Modèle, export de la base) |
 | `last_login` | timestamptz | Dernière connexion |
 | `created_at` | timestamptz | Date de création |
@@ -225,8 +225,7 @@ Une ligne par utilisateur, partagée par l'app web et l'app Flutter (voir `SETUP
 | `ecartements_config` | jsonb | Coefficients d'écartement des mains |
 | `updated_at` | timestamptz | — |
 
-> ⚠️ En production, `user_settings.user_id` référence encore `auth.users` au lieu de `profiles` : correctif prêt
-> dans `supabase/a_appliquer/`.
+`user_settings.user_id` référence `profiles(id)` (suppression en cascade) depuis le 16/12/2026.
 
 #### Accès et sécurité (tables techniques)
 
