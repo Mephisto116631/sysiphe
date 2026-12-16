@@ -154,6 +154,7 @@ une copie complète restaurable. L'export admin de l'app (Réglages) dépanne à
 | Fichier | Contenu |
 |---------|---------|
 | [`PLAN.md`](PLAN.md) | Feuille de route cochée : ce qui est fait, ce qui reste |
+| [`docs/REVUE_CODE.md`](docs/REVUE_CODE.md) | Revue de code (bonnes pratiques) : constats par priorité et plan d'action |
 | [`SETUP.md`](SETUP.md) | Schéma de la base, sécurité, recréer la base de zéro |
 | [`supabase/a_appliquer/`](supabase/a_appliquer/) | Changements de base en attente, avec leur marche à suivre |
 | [`backup/README.md`](backup/README.md) | Installer les sauvegardes |
