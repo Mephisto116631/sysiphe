@@ -64,6 +64,10 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
+          # Dépendances Gradle gardées d'une construction à l'autre : sans
+          # cache, chaque build retélécharge tout depuis Maven Central, qui
+          # répond parfois 429 (trop de requêtes) et fait échouer l'APK.
+          cache: 'gradle'
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
