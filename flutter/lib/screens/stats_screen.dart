@@ -237,12 +237,17 @@ class _StatsScreenState extends State<StatsScreen> {
 
   // ─── Onglet Exercice ──────────────────────────────────────────────────────
 
-  static String _metricLabel(StatMetric m, {required bool planche}) =>
+  static String _metricLabel(StatMetric m,
+          {required bool planche, bool gym = false}) =>
       switch (m) {
         StatMetric.effort => 'Effort',
         StatMetric.tonnage => 'Tonnage',
-        StatMetric.volume => 'Volume',
-        StatMetric.best => planche ? 'Temps' : 'Meilleure série',
+        StatMetric.volume => gym ? 'Reps' : 'Volume',
+        StatMetric.best => planche
+            ? 'Temps'
+            : gym
+                ? 'Charge max'
+                : 'Meilleure série',
       };
 
   static IconData _metricIcon(StatMetric m, {required bool planche}) =>
@@ -257,6 +262,7 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget _exerciseTab(BuildContext context) {
     final perfs = _inPeriod.where((p) => p.exercice == _selected).toList();
     final isPlanche = perfs.isNotEmpty && perfs.first.isPlanche;
+    final isGym = perfs.isNotEmpty && perfs.every((p) => p.isGym);
     final choices = metricsFor(perfs);
     final chosen = isPlanche ? _plancheMetric : _metric;
     final metric = chosen != null && choices.contains(chosen)
@@ -296,7 +302,8 @@ class _StatsScreenState extends State<StatsScreen> {
                 for (final m in choices)
                   ButtonSegment(
                     value: m,
-                    label: Text(_metricLabel(m, planche: isPlanche),
+                    label: Text(
+                        _metricLabel(m, planche: isPlanche, gym: isGym),
                         maxLines: 1, softWrap: false),
                     // Trois choix : sans icône, pour que tout tienne.
                     icon: choices.length > 2

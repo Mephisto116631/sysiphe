@@ -75,11 +75,16 @@ void main() {
       expect(metricsFor([q('Tractions', 'Reps', charge: 10)]),
           [StatMetric.tonnage, StatMetric.volume, StatMetric.best]);
     });
-    test('reps, secondes, kg : volume et meilleure série', () {
-      for (final u in ['Reps', 'Sec', 'Kg']) {
+    test('reps, secondes : volume et meilleure série', () {
+      for (final u in ['Reps', 'Sec']) {
         expect(metricsFor([q('X', u)]), [StatMetric.volume, StatMetric.best]);
       }
-      expect(StatMetric.volume.unit('Kg'), ' kg');
+    });
+    test('salle (kg) : tonnage, reps, charge max', () {
+      expect(metricsFor([q('Squat', 'Kg', charge: 60)]),
+          [StatMetric.tonnage, StatMetric.volume, StatMetric.best]);
+      expect(StatMetric.volume.unit('Kg'), ' reps');
+      expect(StatMetric.best.unit('Kg'), ' kg');
     });
     test('unités mélangées : meilleure série seulement', () {
       expect(metricsFor([q('X', 'Reps'), q('X', 'Sec')]), [StatMetric.best]);

@@ -104,7 +104,8 @@ class _NewExerciceDialogState extends State<NewExerciceDialog> {
                 segments: const [
                   ButtonSegment(value: 'Reps', label: Text('Reps')),
                   ButtonSegment(value: 'Sec', label: Text('Secondes')),
-                  ButtonSegment(value: 'Kg', label: Text('Kg')),
+                  // Salle : répétitions × charge soulevée.
+                  ButtonSegment(value: 'Kg', label: Text('Reps × kg')),
                 ],
                 selected: {_unite},
                 showSelectedIcon: false,

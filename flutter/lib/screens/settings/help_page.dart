@@ -21,6 +21,11 @@ const kHelp = <HelpSection>[
         'de secondes), puis Enregistrer. Le numéro de série (S1, S2…) avance '
         'tout seul.',
     'Plusieurs séries d\'un coup : écris « 12 10 8 » dans le champ.',
+    'Exercices de salle (unité « Kg », ou « Reps × kg » à la création) : '
+        'tape les répétitions et la charge soulevée. La charge est '
+        'obligatoire ; celle de la dernière fois est reprise et reste d\'une '
+        'série à l\'autre. Le record en série est ta charge la plus lourde, '
+        'la moyenne et le total du jour sont en kg (reps × kg).',
     'Les petites cartes en dessous reprennent ta séance précédente : tape une '
         'valeur, elle s\'enregistre au bout d\'une seconde.',
     'Te tromper n\'est pas grave : touche une série de la liste du jour pour '
@@ -81,9 +86,11 @@ const kHelp = <HelpSection>[
         'bilan de la période (ce qui progresse, ce qui recule) et le suivi '
         'du poids.',
     'Au-dessus de la courbe, choisis ce qu\'elle montre : le volume (total '
-        'du jour : reps, secondes ou kg) est proposé pour tous les exercices, '
+        'du jour : reps ou secondes) est proposé pour tous les exercices, '
         'planche comprise ; aussi l\'effort et le temps pour la planche, le '
         'tonnage pour les exercices lestés, et la meilleure série.',
+    'Exercices de salle : tonnage (reps × kg du jour, par défaut), reps du '
+        'jour ou charge max.',
     'Calendrier : chaque jour est coloré selon ta proximité de tes records '
         'à cette date (meilleure série du jour ÷ record), plus foncé quand tu '
         'en étais proche. Un point orange marque un record battu. Touche un '

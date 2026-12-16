@@ -12,14 +12,16 @@ enum StatMetric {
   /// Planche : effort pondéré maximal du jour.
   effort,
 
-  /// Reps avec lest : tonnage du jour, Σ performance × charge.
+  /// Reps avec lest et exercices de salle : tonnage du jour,
+  /// Σ reps × kg.
   tonnage,
 
-  /// Volume du jour, Σ performance : reps, secondes (planche comprise) ou
-  /// kg.
+  /// Volume du jour, Σ performance : reps (salle comprise) ou secondes
+  /// (planche comprise).
   volume,
 
-  /// Meilleure série du jour (au choix, ou unités mélangées / kg).
+  /// Meilleure série du jour (au choix, ou unités mélangées) ; charge la
+  /// plus lourde pour un exercice de salle.
   best;
 
   String get label => switch (this) {
@@ -32,22 +34,23 @@ enum StatMetric {
   String unit(String unite) => switch (this) {
         StatMetric.effort => ' pts',
         StatMetric.tonnage => ' kg',
-        StatMetric.volume => switch (unite) {
+        StatMetric.volume => unite == 'Sec' ? 's' : ' reps',
+        StatMetric.best => switch (unite) {
             'Sec' => 's',
             'Kg' => ' kg',
-            _ => ' reps',
+            _ => ' $unite',
           },
-        StatMetric.best => unite == 'Sec' ? 's' : ' $unite',
       };
 }
 
 /// Courbe d'un exercice : volume par défaut, pour tous les profils (reps ou
-/// secondes cumulées du jour ; tonnage avec du lest). [best] : meilleure
-/// série du jour. Unités mélangées ou en kg : meilleure série.
+/// secondes cumulées du jour ; tonnage avec du lest et en salle). [best] :
+/// meilleure série du jour. Unités mélangées : meilleure série.
 StatMetric metricFor(List<Perf> perfs, {bool best = false}) {
   if (perfs.isEmpty) return StatMetric.best;
   if (perfs.first.isPlanche) return StatMetric.effort;
   if (best) return StatMetric.best;
+  if (perfs.every((p) => p.isGym)) return StatMetric.tonnage;
   if (perfs.every((p) => p.unite == 'Reps')) {
     return perfs.any((p) => p.charge > 0)
         ? StatMetric.tonnage
@@ -83,10 +86,9 @@ List<DayPoint> dailySeries(List<Perf> perfs, StatMetric metric) {
     final v = switch (metric) {
       StatMetric.effort => (p.effortPondere ?? 0).toDouble(),
       // Une série sans lest compte pour sa valeur brute, comme sur le web.
-      StatMetric.tonnage =>
-        p.charge > 0 ? p.performance * p.charge : p.performance,
+      StatMetric.tonnage => p.tonnage,
       StatMetric.volume => p.performance,
-      StatMetric.best => p.performance,
+      StatMetric.best => p.recordValue,
     };
     final cumulative =
         metric == StatMetric.tonnage || metric == StatMetric.volume;
@@ -246,11 +248,12 @@ PeriodComparison comparePeriods(
 }
 
 /// Semaine en cours (lundi → dimanche) vs semaine précédente, en volume de
-/// reps, comme le panneau « Cette semaine vs précédente » du web.
+/// reps (salle comprise), comme le panneau « Cette semaine vs précédente »
+/// du web.
 PeriodComparison weekVolume(Iterable<Perf> perfs, DateTime today) {
   final monday = _day(today).subtract(Duration(days: today.weekday - 1));
   return comparePeriods(
-    perfs.where((p) => p.unite == 'Reps'),
+    perfs.where((p) => p.unite == 'Reps' || p.isGym),
     (p) => p.performance,
     currentStart: monday,
     currentEnd: monday.add(const Duration(days: 6)),
@@ -300,15 +303,22 @@ class ExerciseInsight {
   }
 }
 
+/// Volume d'une série dans la Saisie : reps × kg pour un exercice de
+/// salle, sinon la valeur (reps ou secondes).
+double setVolume(Perf p) => p.isGym ? p.tonnage : p.performance;
+
 /// [history] : séries passées de l'exercice. La séance du jour est exclue
 /// de la moyenne pour que la comparaison « aujourd'hui vs moyenne » ait un
-/// sens (le web l'incluait).
+/// sens (le web l'incluait). Par défaut, volume en [setVolume] et record en
+/// [Perf.recordValue] (charge la plus lourde en salle) ; [valueOf] sert aux
+/// deux.
 ExerciseInsight? insightFor(List<Perf> history, DateTime today,
     {int nbDaysAvg = 5, double Function(Perf p)? valueOf}) {
-  final val = valueOf ?? (Perf p) => p.performance;
+  final val = valueOf ?? setVolume;
+  final rec = valueOf ?? (Perf p) => p.recordValue;
   final past = history.where((p) => _day(p.date).isBefore(_day(today)));
   if (past.isEmpty) return null;
-  final pr = past.map(val).reduce((a, b) => a > b ? a : b);
+  final pr = past.map(rec).reduce((a, b) => a > b ? a : b);
   final byDay = <DateTime, double>{};
   final setsByDay = <DateTime, List<(int, int, double)>>{};
   var order = 0;
@@ -364,12 +374,14 @@ List<PlancheRecord> plancheRecords(Iterable<Perf> perfs) {
 
 class VolumeRecord {
   final String exercice;
-  final double volume; // Σ reps, ou Σ reps × kg si lesté
+  final double volume; // Σ reps, ou Σ reps × kg si lesté / en salle
   final bool tonnage;
   final DateTime date;
-  final double bestSerie;
+  final double bestSerie; // charge la plus lourde en salle
+  final bool gym; // exercice de salle : meilleure série en kg
   const VolumeRecord(
-      this.exercice, this.volume, this.tonnage, this.date, this.bestSerie);
+      this.exercice, this.volume, this.tonnage, this.date, this.bestSerie,
+      {this.gym = false});
 }
 
 /// Hors planche : meilleure séance (volume ou tonnage du jour) et meilleure
@@ -389,9 +401,10 @@ List<VolumeRecord> volumeRecords(Iterable<Perf> perfs) {
             : StatMetric.best);
     final top = series.reduce((a, b) => b.value > a.value ? b : a);
     final bestSerie =
-        list.map((p) => p.performance).reduce((a, b) => a > b ? a : b);
+        list.map((p) => p.recordValue).reduce((a, b) => a > b ? a : b);
     out.add(VolumeRecord(
-        ex, top.value, metric == StatMetric.tonnage, top.date, bestSerie));
+        ex, top.value, metric == StatMetric.tonnage, top.date, bestSerie,
+        gym: list.every((p) => p.isGym)));
   });
   out.sort((a, b) => b.volume.compareTo(a.volume));
   return out;
@@ -609,7 +622,7 @@ Map<DateTime, DayIntensity> dayIntensities(Iterable<Perf> perfs) {
       final k = '${p.exercice.trim().toLowerCase()}|${p.unite}';
       final v = p.isPlanche && (p.effortPondere ?? 0) > 0
           ? p.effortPondere!.toDouble()
-          : p.performance;
+          : p.recordValue;
       if (v > (best[k] ?? double.negativeInfinity)) best[k] = v;
       names[k] ??= p.exercice.trim();
     }

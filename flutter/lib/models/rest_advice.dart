@@ -167,10 +167,14 @@ class RestAdvice {
   }
 }
 
-/// Valeur comparable d'une série : effort pour la planche, sinon la valeur
-/// (reps ou secondes).
-double seriesValue(Perf p) =>
-    p.isPlanche ? (p.effortPondere ?? 0).toDouble() : p.performance;
+/// Valeur comparable d'une série : effort pour la planche, reps × kg en
+/// salle (à charge égale, comme les reps), sinon la valeur (reps ou
+/// secondes).
+double seriesValue(Perf p) => p.isPlanche
+    ? (p.effortPondere ?? 0).toDouble()
+    : p.isGym
+        ? p.tonnage
+        : p.performance;
 
 String _key(String ex) => ex.trim().toLowerCase();
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
