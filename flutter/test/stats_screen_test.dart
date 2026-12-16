@@ -88,9 +88,42 @@ void main() {
     await t.tap(find.text('Meilleure série'));
     await t.pumpAndSettle();
     expect(find.text('Meilleure valeur'), findsOneWidget);
-    expect((await SharedPreferences.getInstance()).getBool('stats_best_set'),
-        true);
+    expect((await SharedPreferences.getInstance()).getString('stats_metric'),
+        'best');
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Planche : effort, temps ou volume (secondes du jour)',
+      (t) async {
+    await pump(t);
+    await t.tap(find.text('Volume'));
+    await t.pumpAndSettle();
+    // Jour le plus récent : 31 s (Tuck) + 10 s (Straddle) = 41 s.
+    final chart = t.widget<MultiLineChart>(find.byType(MultiLineChart));
+    expect(chart.series.single.points.last.value, 41);
+    expect(
+        (await SharedPreferences.getInstance())
+            .getString('stats_metric_planche'),
+        'volume');
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Lestés : tonnage par défaut, volume en reps, sans débordement',
+      (t) async {
+    await pump(t, prefs: {'stats_exercice_u': 'Tractions lestées'});
+    expect(find.text('Tonnage (kg)'), findsOneWidget);
+    expect(find.text('Meilleure série'), findsOneWidget);
+    await t.tap(find.text('Volume'));
+    await t.pumpAndSettle();
+    final chart = t.widget<MultiLineChart>(find.byType(MultiLineChart));
+    expect(chart.series.single.points.last.value, 8); // 8 reps ce jour-là
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('ancien réglage « meilleure série » repris', (t) async {
+    await pump(t,
+        prefs: {'stats_exercice_u': 'Pompes', 'stats_best_set': true});
+    expect(find.text('Meilleure valeur'), findsOneWidget);
   });
 
   testWidgets('Bilan : progression par exercice, ouvre la courbe', (t) async {

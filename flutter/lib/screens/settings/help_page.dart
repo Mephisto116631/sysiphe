@@ -80,6 +80,10 @@ const kHelp = <HelpSection>[
     'Stats : la courbe d\'un exercice (planche : une courbe par variante), le '
         'bilan de la période (ce qui progresse, ce qui recule) et le suivi '
         'du poids.',
+    'Au-dessus de la courbe, choisis ce qu\'elle montre : le volume (total '
+        'du jour : reps, secondes ou kg) est proposé pour tous les exercices, '
+        'planche comprise ; aussi l\'effort et le temps pour la planche, le '
+        'tonnage pour les exercices lestés, et la meilleure série.',
     'Calendrier : chaque jour est coloré selon ta proximité de tes records '
         'à cette date (meilleure série du jour ÷ record), plus foncé quand tu '
         'en étais proche. Un point orange marque un record battu. Touche un '

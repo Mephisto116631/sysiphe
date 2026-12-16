@@ -59,6 +59,33 @@ void main() {
             0, 0, 2));
   });
 
+  group('metricsFor : courbes proposées', () {
+    Perf q(String ex, String unite, {double charge = 0}) => Perf(
+        userId: 'u',
+        date: DateTime(2026, 12, 1),
+        exercice: ex,
+        unite: unite,
+        charge: charge,
+        performance: 10);
+    test('planche : effort, temps, volume', () {
+      expect(metricsFor([q('Planche', 'Sec')]),
+          [StatMetric.effort, StatMetric.best, StatMetric.volume]);
+    });
+    test('lesté : tonnage, volume, meilleure série', () {
+      expect(metricsFor([q('Tractions', 'Reps', charge: 10)]),
+          [StatMetric.tonnage, StatMetric.volume, StatMetric.best]);
+    });
+    test('reps, secondes, kg : volume et meilleure série', () {
+      for (final u in ['Reps', 'Sec', 'Kg']) {
+        expect(metricsFor([q('X', u)]), [StatMetric.volume, StatMetric.best]);
+      }
+      expect(StatMetric.volume.unit('Kg'), ' kg');
+    });
+    test('unités mélangées : meilleure série seulement', () {
+      expect(metricsFor([q('X', 'Reps'), q('X', 'Sec')]), [StatMetric.best]);
+    });
+  });
+
   group('dailySeries / metricFor', () {
     Perf p(String ex, DateTime d, double perf,
             {String unite = 'Reps', double charge = 0, int? effort}) =>

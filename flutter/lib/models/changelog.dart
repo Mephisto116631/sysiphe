@@ -15,6 +15,12 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.37.0', '16 déc. 2026', 'Le volume partout dans les Stats', [
+    '📊 Stats : le volume (total du jour) est proposé pour tous les '
+        'exercices. Planche : effort, temps ou volume (secondes tenues dans '
+        'la journée). Exercices lestés : tonnage, volume en reps ou meilleure '
+        'série. Exercices en kg : volume en kg.',
+  ]),
   ChangelogEntry('2.36.0', '16 déc. 2026', 'Séries supplémentaires au minuteur', [
     '➕ Minuteur : bouton « Série supplémentaire ». Choisis combien de '
         'séries et avec quels réglages (les tiens, Tabata, HIIT…) : elles '
