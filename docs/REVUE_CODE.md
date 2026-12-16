@@ -35,7 +35,7 @@ Lecture du code (services, écrans principaux, migrations, workflows), complét�
 | `flutter analyze --no-fatal-infos` | ✅ 0 erreur, 0 avertissement, **14 remarques** (`info`) |
 | `pytest test_data.py` | ✅ **28 tests**, tous verts |
 | `ruff check` (règles par défaut + `BLE`, `S110`, `RUF013`, `DTZ`) | 26 `except Exception`, 7 `try/except/pass`, 10 `Optional` implicites, 7 dates sans fuseau |
-| Recherche ciblée dans `flutter/lib` | 50 blocs `catch` vides, 97 usages de `dynamic` |
+| Recherche ciblée dans `flutter/lib` | 23 blocs `catch` vides (sans commentaire ou avec un simple `//`), 97 usages de `dynamic` |
 
 Taille : ~20 000 lignes de Dart (`lib/`), ~1 600 lignes de Python, 21 migrations SQL.
 
@@ -136,7 +136,10 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### H4. Empreintes de PIN faibles, et copiées dans Google Drive
 
-> **Statut : point 1 corrigé** (16/12/2026) — `pin_hash` retiré du CSV `profiles` (`EXCLURE` dans `Code.gs`), conséquence documentée dans `backup/README.md` (PIN à redéfinir après une restauration depuis Drive). Point 2 (bcrypt) : à faire. Les CSV déjà présents dans Drive contiennent encore `pin_hash` : les supprimer à la main ou attendre leur purge (60 jours).
+> **Statut : corrigé** (16/12/2026).
+> 1. `pin_hash` retiré du CSV `profiles` (`EXCLURE` dans `Code.gs`), conséquence documentée dans `backup/README.md` (PIN à redéfinir après une restauration depuis Drive). Les CSV déjà présents dans Drive contiennent encore l'ancienne empreinte : les supprimer à la main ou attendre leur purge (60 jours).
+> 2. Migration `20261216111030_pin_bcrypt` appliquée en production après un test en transaction annulée : `pin_hash` = bcrypt (coût 10, salé) du SHA-256 du PIN. Les 2 empreintes existantes ont été converties tout de suite (bcrypt de l'ancien SHA-256), sans connaître les PIN : aucun PIN à ressaisir, plus aucune empreinte faible en base. `pin_digest` et la nouvelle `pin_matches` ne sont appelables que par les RPC.
+> En passant, le linter de sécurité de Supabase a signalé `log_weight_change()` (fonction de déclencheur `security definer`) appelable en RPC par `anon` : droit retiré (`20261216111153_log_weight_change_sans_rpc`).
 
 
 - **Où** : `supabase/migrations/20261109113027_profile_auth_step1.sql:36-38` (`pin_digest`),
@@ -158,6 +161,8 @@ la logique la plus délicate (file d'attente hors ligne).
 ## Constats — priorité moyenne 🟠
 
 ### M1. Code de transition mort, dont un contrôle qui laisse passer en cas d'erreur
+
+> **Statut : corrigé dans l'app** (v2.33.0) — replis supprimés (lecture de `pin_hash`, SHA-256 local, création et changement de PIN en direct) ainsi que la dépendance `crypto`. `isMember()` ne répond plus « oui » sans session : il lève une erreur, que l'écran d'accueil traite déjà comme « vérifier à la prochaine ouverture » (pas de PIN redemandé hors ligne). Site : sans suite.
 
 - **Où** : `flutter/lib/services/supabase_service.dart:96-104` (`_hasSession`), `:120-131`, `:140-148`,
   `:156-162`, `:210-221` ; `supabase_io.py:133-158`, `:180-209`, `:220-226`, `:246-253`
@@ -191,7 +196,11 @@ la logique la plus délicate (file d'attente hors ligne).
 
 ### M3. Erreurs avalées sans trace
 
-- **Où** : 50 `catch (_) {}` vides dans `flutter/lib` (ex. `update_service.dart:91,103,113,128`,
+> **Statut : corrigé dans l'app** (v2.33.0) — `lib/services/error_log.dart` : `logError(e, s, 'où')` note l'erreur (console + 50 dernières gardées sur le téléphone), consultable et copiable dans Réglages → Mode d'emploi → Journal des erreurs. Les 23 `catch` vides l'appellent ; les erreurs non attrapées aussi (`FlutterError.onError`, `PlatformDispatcher.onError`). Les `catch` déjà commentés en `/* … */` (bip, vibration : appelés chaque seconde) sont laissés tels quels pour ne pas noyer le journal. Site : sans suite.
+>
+> *Correction* : la première version de cette revue comptait 50 `catch` vides ; le bon chiffre est 23 (le premier comptage, approximatif, prenait aussi des blocs non vides).
+
+- **Où** : 23 `catch (_) {}` vides dans `flutter/lib` (ex. `update_service.dart:91,103,113,128`,
   `chrono.dart:239,245,261,301`, `settings_screen.dart:58,117`) ; 26 `except Exception` et 7
   `except …: pass` en Python (ex. `auth.py:41-50`, `supabase_io.py:324`, `app.py:108,118`)
 - **Constat** : beaucoup sont justifiés (son, vibration, notification « au mieux »), mais aucun ne laisse de
@@ -277,6 +286,8 @@ la logique la plus délicate (file d'attente hors ligne).
   documenté si une écriture revient un jour.
 
 ### M9. CI/CD : quelques durcissements
+
+> **Statut : corrigé** (16/12/2026) — actions épinglées par SHA (commentaire `# vN`, tenues à jour par Dependabot) ; secrets passés par `env:` (dont `--ks-pass env:` pour `apksigner`) ; keystore dans `$RUNNER_TEMP`, effacé par une étape `if: always()` ; `flutter test --coverage` avec résumé dans le récapitulatif du job et `lcov.info` en artefact (30 jours). `ruff` : sans suite (site mis de côté). ⚠️ Le workflow de publication ne tourne qu'après la fusion : sa première exécution est à surveiller.
 
 - **Où** : `.github/workflows/ci.yml`, `.github/workflows/build-flutter.yml`
 - **Constats et recommandations** :
@@ -389,15 +400,17 @@ Ordre conseillé : d'abord ce qui touche aux **données** (exactitude, sauvegard
 
 ### Ensuite (outillage, sécurité)
 
-- [ ] **M1** Supprimer les replis de transition de l'app ; `isMember()` refuse sans session (site : sans suite)
-- [ ] **H4.2** PIN : migration vers bcrypt (`pgcrypto`), conversion au prochain PIN correct
+- [x] **M1** Supprimer les replis de transition de l'app ; `isMember()` ne dit plus « oui » sans session (v2.33.0)
+- [x] **H4.2** PIN en bcrypt (`pgcrypto`) — empreintes converties tout de suite, sans attendre le prochain PIN
+- [x] Correctif `a_appliquer` (clé `user_settings → profiles`, catégorie `Force isométrique `) appliqué
+- [x] `log_weight_change()` plus appelable en RPC (signalé par le linter Supabase)
 - [~] **H2** Fichier de cas de référence de l'effort, lu par les tests Python et Dart — sans suite (plus de
       seconde implémentation à tenir alignée)
-- [ ] **M9** CI : actions épinglées par SHA, secrets via `env:`, couverture (`ruff` : sans suite)
+- [x] **M9** CI : actions épinglées par SHA, secrets via `env:`, couverture (`ruff` : sans suite)
 - [~] **M7** Site : cache des séries par session — sans suite
 - [~] **M8** Site : supprimer le code mort — sans suite (le code du site part en bloc dans `archive/` si le
       site est éteint, cf. `SITE_WEB_ARRET.md`)
-- [ ] **M3** Journal d'erreurs de l'app au lieu des `catch` vides (site : sans suite)
+- [x] **M3** Journal d'erreurs de l'app au lieu des `catch` vides (v2.33.0 ; site : sans suite)
 - [~] **B3** Site : dates au fuseau `Europe/Paris` — sans suite
 
 ### Au fil de l'eau (refactoring, une PR par domaine)
@@ -424,6 +437,6 @@ python -m pytest test_data.py
 ruff check . --exclude archive --select E,F,W,B,BLE,S110,RUF013,DTZ --statistics
 
 # Points précis de la revue
-grep -rnE "catch \((_|e)\) \{\s*\}" flutter/lib | wc -l     # catch vides
+grep -rnE "catch \(_\) \{\}" flutter/lib | wc -l              # catch vides sur une ligne (0 depuis la v2.33.0)
 grep -rnw dynamic flutter/lib | wc -l                        # usages de dynamic
 ```
