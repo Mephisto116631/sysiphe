@@ -18,6 +18,17 @@ const TABLES = {
   profiles: 'id',
   user_settings: 'user_id',
   profile_members: 'auth_uid,profile_id',
+  courses: 'id',
+  weight_log: 'id',
+  app_config: 'key',
+};
+
+// Colonnes jamais copiées dans Drive. pin_hash : empreinte SHA-256 d'un PIN de
+// 4 à 6 chiffres, qui se retrouve en quelques millisecondes. Après une
+// restauration depuis ces CSV, les profils n'ont donc plus de PIN : les
+// redéfinir (voir backup/README.md).
+const EXCLURE = {
+  profiles: ['pin_hash'],
 };
 
 function sauvegarder() {
@@ -30,7 +41,7 @@ function sauvegarder() {
   const jour = Utilities.formatDate(new Date(), 'Europe/Paris', 'yyyy-MM-dd');
   const bilan = [];
   for (const table of Object.keys(TABLES)) {
-    const lignes = lireTable_(table, TABLES[table], cle);
+    const lignes = sansColonnes_(lireTable_(table, TABLES[table], cle), EXCLURE[table] || []);
     const nom = `${table}-${jour}.csv`;
     // Relancer le même jour remplace le fichier au lieu d'en créer un 2e.
     const anciens = dossier.getFilesByName(nom);
@@ -69,6 +80,16 @@ function lireTable_(table, ordre, cle) {
     lignes.push(...page);
     if (page.length < PAGE) return lignes;
   }
+}
+
+/** Retire les colonnes [exclues] de chaque ligne. */
+function sansColonnes_(lignes, exclues) {
+  if (!exclues.length) return lignes;
+  return lignes.map((l) => {
+    const copie = Object.assign({}, l);
+    for (const c of exclues) delete copie[c];
+    return copie;
+  });
 }
 
 /** CSV (virgules, guillemets si besoin), colonnes = union des clés dans l'ordre d'apparition. */
