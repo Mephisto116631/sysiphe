@@ -74,7 +74,8 @@ class _PendingIcon extends StatelessWidget {
 }
 
 /// Détail d'une série : valeur (ou [value]), options planche, effort, repos.
-TextSpan perfDetails(Perf perf, int bestEffort, {String? value}) =>
+TextSpan perfDetails(Perf perf, int bestEffort,
+        {String? value, bool withRest = true}) =>
     TextSpan(style: const TextStyle(fontSize: 12), children: [
             TextSpan(text: value ?? perf.displayValue),
             if (perf.isPlanche)
@@ -94,7 +95,7 @@ TextSpan perfDetails(Perf perf, int bestEffort, {String? value}) =>
                     : null,
               ),
             ],
-            if (perf.reposS != null)
+            if (withRest && perf.reposS != null)
               TextSpan(
                 text: perf.reposPasse
                     ? ' · repos passé (${_clock(perf.reposS!)} / '
@@ -108,15 +109,16 @@ TextSpan perfDetails(Perf perf, int bestEffort, {String? value}) =>
               ),
           ]);
 
-/// Séries identiques qui se suivent (même exercice, valeur, options,
-/// effort et repos) : une seule carte « 16 × 20s », dépliable.
+/// Séries identiques qui se suivent (même exercice, valeur, options et
+/// effort) : une seule carte « 16 × 20s », dépliable. Le repos n'entre pas
+/// dans le critère : une série sans repos mesuré (première, ou lancée après
+/// une autre valeur) ou à repos passé reste dans le groupe ; la carte indique
+/// « N pauses passées ».
 String _groupKey(Perf p) => [
       p.exercice,
       p.displayValue,
       if (p.isPlanche) ...[p.variante, p.forme],
       p.effortPondere ?? 0,
-      p.reposS ?? -1,
-      p.reposPasse,
     ].join('|');
 
 List<List<Perf>> groupPerfs(List<Perf> perfs) {
@@ -150,6 +152,14 @@ class _GroupTile extends StatelessWidget {
     final series = perfs.map((p) => p.serie);
     final lo = series.reduce((a, b) => a < b ? a : b);
     final hi = series.reduce((a, b) => a > b ? a : b);
+    final skipped = perfs.where((p) => p.reposPasse).length;
+    Perf? normalRest;
+    for (final p in perfs) {
+      if (p.reposS != null && !p.reposPasse) {
+        normalRest = p;
+        break;
+      }
+    }
     return Card(
       child: ListTile(
         key: ValueKey('perf-group-${first.exercice}-$lo'),
@@ -171,8 +181,23 @@ class _GroupTile extends StatelessWidget {
         ),
         title: Text(first.exercice,
             style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text.rich(perfDetails(first, bestEffort,
-            value: '${perfs.length} × ${first.displayValue}')),
+        subtitle: Text.rich(TextSpan(children: [
+          perfDetails(first, bestEffort,
+              value: '${perfs.length} × ${first.displayValue}',
+              withRest: false),
+          if (normalRest != null)
+            TextSpan(
+                text: ' · repos ${_clock(normalRest.reposS!)}',
+                style: const TextStyle(fontSize: 12)),
+          if (skipped > 0)
+            TextSpan(
+                text: ' · $skipped '
+                    '${skipped > 1 ? 'pauses passées' : 'pause passée'}',
+                style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.orange.shade800,
+                    fontWeight: FontWeight.w600)),
+        ])),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

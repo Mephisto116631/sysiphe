@@ -15,6 +15,11 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.39.2', '29 déc. 2026', 'Séries mieux regroupées', [
+    '📋 Une série sans repos enregistré (la première, par exemple) rejoint '
+        'maintenant son groupe : « 10 × 20s » au lieu de 1 + 9.',
+    '⏭️ La carte groupée indique le nombre de pauses passées.',
+  ]),
   ChangelogEntry('2.39.1', '28 déc. 2026', 'Dates des graphiques', [
     '📅 Stats : les dates sous les courbes sont régulières et ne se '
         'chevauchent plus.',
