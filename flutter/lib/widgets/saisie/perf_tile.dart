@@ -42,9 +42,41 @@ class PerfTile extends StatelessWidget {
         ),
         title: Text(perf.exercice,
             style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text.rich(
-          TextSpan(style: const TextStyle(fontSize: 12), children: [
-            TextSpan(text: perf.displayValue),
+        subtitle: Text.rich(perfDetails(perf, bestEffort)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Enregistrée hors ligne, pas encore envoyée.
+            if (perf.pending) const _PendingIcon(),
+            IconButton(
+              icon: const Icon(Icons.delete_outline,
+                  size: 20, color: Colors.grey),
+              onPressed: perf.id != null ? onDelete : null,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PendingIcon extends StatelessWidget {
+  const _PendingIcon();
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: 'En attente d\'envoi (hors ligne)',
+        child: Icon(Icons.cloud_upload_outlined,
+            key: const ValueKey('perf-pending'),
+            size: 18,
+            color: Colors.orange.shade800),
+      );
+}
+
+/// Détail d'une série : valeur (ou [value]), options planche, effort, repos.
+TextSpan perfDetails(Perf perf, int bestEffort, {String? value}) =>
+    TextSpan(style: const TextStyle(fontSize: 12), children: [
+            TextSpan(text: value ?? perf.displayValue),
             if (perf.isPlanche)
               TextSpan(text: ' · ${perf.variante} · ${perf.forme}'),
             if ((perf.effortPondere ?? 0) > 0) ...[
@@ -74,24 +106,81 @@ class PerfTile extends StatelessWidget {
                         fontWeight: FontWeight.w600)
                     : null,
               ),
-          ]),
+          ]);
+
+/// Séries identiques qui se suivent (même exercice, valeur, options,
+/// effort et repos) : une seule carte « 16 × 20s », dépliable.
+String _groupKey(Perf p) => [
+      p.exercice,
+      p.displayValue,
+      if (p.isPlanche) ...[p.variante, p.forme],
+      p.effortPondere ?? 0,
+      p.reposS ?? -1,
+      p.reposPasse,
+    ].join('|');
+
+List<List<Perf>> groupPerfs(List<Perf> perfs) {
+  final out = <List<Perf>>[];
+  for (final p in perfs) {
+    if (out.isNotEmpty && _groupKey(out.last.first) == _groupKey(p)) {
+      out.last.add(p);
+    } else {
+      out.add([p]);
+    }
+  }
+  return out;
+}
+
+class _GroupTile extends StatelessWidget {
+  final List<Perf> perfs;
+  final int bestEffort;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  const _GroupTile({
+    required this.perfs,
+    required this.bestEffort,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final first = perfs.first;
+    final series = perfs.map((p) => p.serie);
+    final lo = series.reduce((a, b) => a < b ? a : b);
+    final hi = series.reduce((a, b) => a > b ? a : b);
+    return Card(
+      child: ListTile(
+        key: ValueKey('perf-group-${first.exercice}-$lo'),
+        onTap: onToggle,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        leading: CircleAvatar(
+          radius: 18,
+          backgroundColor: AppTheme.primaryBlue.withOpacity(0.1),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: FittedBox(
+              child: Text('S$lo–$hi',
+                  style: const TextStyle(
+                      color: AppTheme.primaryBlue,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold)),
+            ),
+          ),
         ),
+        title: Text(first.exercice,
+            style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text.rich(perfDetails(first, bestEffort,
+            value: '${perfs.length} × ${first.displayValue}')),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Enregistrée hors ligne, pas encore envoyée.
-            if (perf.pending)
-              Tooltip(
-                message: 'En attente d\'envoi (hors ligne)',
-                child: Icon(Icons.cloud_upload_outlined,
-                    key: const ValueKey('perf-pending'),
-                    size: 18,
-                    color: Colors.orange.shade800),
-              ),
-            IconButton(
-              icon: const Icon(Icons.delete_outline,
-                  size: 20, color: Colors.grey),
-              onPressed: perf.id != null ? onDelete : null,
+            if (perfs.any((p) => p.pending)) const _PendingIcon(),
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(expanded ? Icons.expand_less : Icons.expand_more,
+                  color: Colors.grey),
             ),
           ],
         ),
@@ -101,7 +190,9 @@ class PerfTile extends StatelessWidget {
 }
 
 /// Séries du jour affiché (titre de date, chargement, liste vide ou tuiles).
-class DayPerfList extends StatelessWidget {
+/// Les séries identiques qui se suivent sont regroupées (« 16 × 20s ») ; un
+/// appui déplie le groupe pour corriger ou supprimer une série.
+class DayPerfList extends StatefulWidget {
   final int bestEffort;
   final DateTime date;
   final bool loading;
@@ -120,18 +211,59 @@ class DayPerfList extends StatelessWidget {
   });
 
   @override
+  State<DayPerfList> createState() => _DayPerfListState();
+}
+
+class _DayPerfListState extends State<DayPerfList> {
+  final _open = <String>{}; // groupes dépliés (exercice + première série)
+
+  String _id(List<Perf> g) =>
+      '${g.first.exercice}|${g.map((p) => p.serie).reduce((a, b) => a < b ? a : b)}';
+
+  Widget _tile(Perf p) => PerfTile(
+      bestEffort: widget.bestEffort,
+      perf: p,
+      onDelete: () => widget.onDelete(p),
+      onEdit: () => widget.onEdit(p));
+
+  @override
   Widget build(BuildContext context) {
+    final groups = groupPerfs(widget.perfs);
+    final children = <Widget>[];
+    for (final g in groups) {
+      if (children.isNotEmpty) children.add(const SizedBox(height: 8));
+      if (g.length == 1) {
+        children.add(_tile(g.single));
+        continue;
+      }
+      final id = _id(g);
+      final open = _open.contains(id);
+      children.add(_GroupTile(
+        perfs: g,
+        bestEffort: widget.bestEffort,
+        expanded: open,
+        onToggle: () => setState(() => open ? _open.remove(id) : _open.add(id)),
+      ));
+      if (open) {
+        for (final p in g) {
+          children
+            ..add(const SizedBox(height: 4))
+            ..add(Padding(
+                padding: const EdgeInsets.only(left: 16), child: _tile(p)));
+        }
+      }
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          DateFormat('d MMMM', 'fr_FR').format(date),
+          DateFormat('d MMMM', 'fr_FR').format(widget.date),
           style: Theme.of(context).textTheme.titleMedium,
         ),
         const SizedBox(height: 10),
-        if (loading)
+        if (widget.loading)
           const Center(child: CircularProgressIndicator())
-        else if (perfs.isEmpty)
+        else if (widget.perfs.isEmpty)
           Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -140,17 +272,7 @@ class DayPerfList extends StatelessWidget {
             ),
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: perfs.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
-            itemBuilder: (ctx, i) => PerfTile(
-                bestEffort: bestEffort,
-                perf: perfs[i],
-                onDelete: () => onDelete(perfs[i]),
-                onEdit: () => onEdit(perfs[i])),
-          ),
+          ...children,
       ],
     );
   }

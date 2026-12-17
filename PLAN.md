@@ -384,6 +384,14 @@ Détail et suite du plan : [`docs/REVUE_CODE.md`](docs/REVUE_CODE.md).
 - [x] **Dépassement de l'objectif** désormais au choix (Réglages → Entraînement, désactivé par défaut) : sinon le chrono
       s'arrête tout seul à l'objectif et enregistre ce temps
 
+## Séries regroupées, infobulle lisible (17/12, v2.39.0)
+
+- [x] Liste du jour : séries identiques consécutives (exercice, valeur, options, effort, repos) sur une carte
+      « S1–16 · 16 × 20s », dépliable pour corriger ou supprimer une série
+- [x] Séance précédente : résumé compressé « 16 × 20s · 10s · 10 × 20s » (`runLength`)
+- [x] Stats : infobulle des courbes en texte blanc avec pastille de couleur ; étiquettes min/max de l'axe Y masquées
+      (chevauchement) ; dates des bords gardées dans le graphique
+
 ## Repos Auto : fréquence au record (15/12, v2.32.0)
 
 - [x] Record de référence = meilleur des 90 derniers jours (intensité, données, fréquence) — réglable (0 = tout)
