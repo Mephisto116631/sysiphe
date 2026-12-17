@@ -47,6 +47,19 @@ void main() {
     expect(t[2].summary, '20 Reps');
   });
 
+  test('résumé : séries identiques qui se suivent regroupées', () {
+    expect(runLength(['20s', '20s', '20s', '10s', '20s', '20s']),
+        '3 × 20s · 10s · 2 × 20s');
+    expect(runLength(['15s', '12s']), '15s · 12s');
+    expect(runLength([]), '');
+    final tabata = [
+      for (var i = 1; i <= 27; i++)
+        s(100 + i, 'Tabata', i, i == 17 ? 10 : 20, unite: 'Sec'),
+    ];
+    expect(templatesFrom(tabata).single.summary,
+        '16 × 20s · 10s · 10 × 20s');
+  });
+
   test('séance vide', () => expect(templatesFrom([]), isEmpty));
 
   group('parseSeries — parité avec data.parse_reps', () {

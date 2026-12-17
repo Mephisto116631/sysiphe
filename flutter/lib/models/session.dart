@@ -13,14 +13,32 @@ class ExerciseTemplate {
   /// ou la dernière série si on en fait plus qu'avant.
   Perf seriesFor(int n) => series[(n - 1).clamp(0, series.length - 1)];
 
-  /// Résumé lisible, ex. « 3 × 12 Reps » ou « 15s · 12s · 10s ».
-  String get summary {
-    final values = series.map((p) => p.displayValue).toList();
-    final same = values.toSet().length == 1;
-    return same && values.length > 1
-        ? '${values.length} × ${values.first}'
-        : values.join(' · ');
+  /// Résumé lisible, ex. « 3 × 12 Reps », « 15s · 12s · 10s » ou
+  /// « 16 × 20s · 10s · 10 × 20s ».
+  String get summary => runLength(series.map((p) => p.displayValue));
+}
+
+/// Valeurs identiques qui se suivent regroupées : « 16 × 20s · 10s · 5 × 20s ».
+String runLength(Iterable<String> values) {
+  final out = <String>[];
+  String? cur;
+  var n = 0;
+  void flush() {
+    final c = cur;
+    if (c != null) out.add(n > 1 ? '$n × $c' : c);
   }
+
+  for (final v in values) {
+    if (v == cur) {
+      n++;
+    } else {
+      flush();
+      cur = v;
+      n = 1;
+    }
+  }
+  flush();
+  return out.join(' · ');
 }
 
 /// Regroupe les séries d'une séance par exercice, dans l'ordre où ils ont

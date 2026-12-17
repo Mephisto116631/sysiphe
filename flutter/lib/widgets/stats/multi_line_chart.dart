@@ -86,11 +86,16 @@ class MultiLineChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 40,
-              getTitlesWidget: (val, meta) => Text(
-                val.toInt().toString(),
-                style: const TextStyle(
-                    fontSize: 10, color: AppTheme.textSecondary),
-              ),
+              // Pas d'étiquette aux bords (min / max) : elles chevauchaient
+              // la graduation voisine (« 5 » sur « 4 »).
+              getTitlesWidget: (val, meta) =>
+                  (val == meta.min || val == meta.max) && val != 0
+                      ? const SizedBox.shrink()
+                      : Text(
+                          val.toInt().toString(),
+                          style: const TextStyle(
+                              fontSize: 10, color: AppTheme.textSecondary),
+                        ),
             ),
           ),
           bottomTitles: AxisTitles(
@@ -98,11 +103,17 @@ class MultiLineChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 24,
               interval: ((maxX - minX) / 4).clamp(1, double.infinity),
-              getTitlesWidget: (val, meta) => Text(
-                DateFormat('d/MM/yy')
-                    .format(origin.add(Duration(days: val.round()))),
-                style: const TextStyle(
-                    fontSize: 10, color: AppTheme.textSecondary),
+              // Dates des bords gardées dans le graphique (plus de
+              // « 16/12/2 » coupé à droite).
+              getTitlesWidget: (val, meta) => SideTitleWidget(
+                axisSide: meta.axisSide,
+                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                child: Text(
+                  DateFormat('d/MM/yy')
+                      .format(origin.add(Duration(days: val.round()))),
+                  style: const TextStyle(
+                      fontSize: 10, color: AppTheme.textSecondary),
+                ),
               ),
             ),
           ),
@@ -112,24 +123,37 @@ class MultiLineChart extends StatelessWidget {
               const AxisTitles(sideTitles: SideTitles(showTitles: false)),
         ),
         lineTouchData: LineTouchData(
+          // Infobulle lisible : fond sombre, texte blanc, une pastille de
+          // la couleur de la courbe devant chaque valeur.
           touchTooltipData: LineTouchTooltipData(
             fitInsideHorizontally: true,
             fitInsideVertically: true,
+            getTooltipColor: (_) => const Color(0xF0263238),
             getTooltipItems: (touched) => touched.map((t) {
               final s = shown[t.barIndex];
               final p = s.points[t.spotIndex];
               final u = unitOf?.call(s.name) ?? unit;
               final head = single ? '' : '${s.name} : ';
-              final date = t == touched.last
-                  ? '\n${DateFormat('d MMM yyyy', 'fr_FR').format(p.date)}'
-                  : '';
+              final last = t == touched.last;
               return LineTooltipItem(
-                '$head${fmtStat(p.value)}$u$date',
-                TextStyle(
-                    color: single ? Colors.white : s.color.withAlpha(255),
-                    fontSize: 12,
-                    height: 1.4,
-                    fontWeight: single ? null : FontWeight.w600),
+                '',
+                const TextStyle(color: Colors.white, fontSize: 12, height: 1.4),
+                textAlign: single ? TextAlign.center : TextAlign.left,
+                children: [
+                  if (!single)
+                    TextSpan(
+                        text: '● ',
+                        style: TextStyle(
+                            color: s.color.withAlpha(255), fontSize: 14)),
+                  TextSpan(
+                      text: '$head${fmtStat(p.value)}$u',
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w600)),
+                  if (last)
+                    TextSpan(
+                        text: '\n${DateFormat('d MMM yyyy', 'fr_FR').format(p.date)}',
+                        style: const TextStyle(color: Colors.white70)),
+                ],
               );
             }).toList(),
           ),

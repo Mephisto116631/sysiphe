@@ -30,6 +30,8 @@ const kHelp = <HelpSection>[
         'valeur, elle s\'enregistre au bout d\'une seconde.',
     'Te tromper n\'est pas grave : touche une série de la liste du jour pour '
         'la corriger, ou la corbeille pour la supprimer.',
+    'Les séries identiques qui se suivent tiennent sur une carte (« 16 × '
+        '20s ») : touche-la pour la déplier et corriger une série.',
   ]),
   HelpSection(Icons.timer_outlined, 'Chrono et repos', [
     'Pour un exercice en secondes (gainage, planche…), lance le chrono : il '

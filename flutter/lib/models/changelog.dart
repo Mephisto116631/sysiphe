@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.39.0', '17 déc. 2026', 'Des séries et des courbes plus lisibles', [
+    '📋 Les séries identiques qui se suivent tiennent sur une seule carte : '
+        '« 16 × 20s » au lieu de 16 lignes. Touche-la pour la déplier.',
+    '🔁 Séance précédente : « 16 × 20s · 10s · 10 × 20s » au lieu de la '
+        'liste complète.',
+    '📈 Stats : la bulle des courbes est lisible (texte blanc, pastille de '
+        'couleur), et les graduations ne se chevauchent plus.',
+  ]),
   ChangelogEntry('2.38.0', '16 déc. 2026', 'Répétitions et charge pour la salle', [
     '🏋️ Exercices en kg (salle) : tu notes maintenant les répétitions ET la '
         'charge soulevée, dans le formulaire comme sur les cartes. La charge '
