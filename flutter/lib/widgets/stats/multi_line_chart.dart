@@ -46,6 +46,8 @@ class MultiLineChart extends StatelessWidget {
     var maxY = ys.reduce((a, b) => a > b ? a : b) * 1.1;
     if (maxY <= minY) maxY = minY + 1;
     final single = shown.length == 1;
+    // Pas en jours entiers, sinon les dates arrondies sont irrégulières.
+    final step = ((maxX - minX) / 4).ceilToDouble();
 
     return LineChart(
       LineChartData(
@@ -102,19 +104,25 @@ class MultiLineChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 24,
-              interval: ((maxX - minX) / 4).clamp(1, double.infinity),
+              interval: step,
               // Dates des bords gardées dans le graphique (plus de
               // « 16/12/2 » coupé à droite).
-              getTitlesWidget: (val, meta) => SideTitleWidget(
-                axisSide: meta.axisSide,
-                fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
-                child: Text(
-                  DateFormat('d/MM/yy')
-                      .format(origin.add(Duration(days: val.round()))),
-                  style: const TextStyle(
-                      fontSize: 10, color: AppTheme.textSecondary),
-                ),
-              ),
+              getTitlesWidget: (val, meta) {
+                // Trop près de la dernière date : elles se chevauchent.
+                if (val != meta.max && meta.max - val < step * 0.6) {
+                  return const SizedBox.shrink();
+                }
+                return SideTitleWidget(
+                  axisSide: meta.axisSide,
+                  fitInside: SideTitleFitInsideData.fromTitleMeta(meta),
+                  child: Text(
+                    DateFormat('d/MM/yy').format(DateTime(
+                        origin.year, origin.month, origin.day + val.round())),
+                    style: const TextStyle(
+                        fontSize: 10, color: AppTheme.textSecondary),
+                  ),
+                );
+              },
             ),
           ),
           topTitles:
