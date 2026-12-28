@@ -15,6 +15,10 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.39.1', '28 déc. 2026', 'Dates des graphiques', [
+    '📅 Stats : les dates sous les courbes sont régulières et ne se '
+        'chevauchent plus.',
+  ]),
   ChangelogEntry('2.39.0', '17 déc. 2026', 'Des séries et des courbes plus lisibles', [
     '📋 Les séries identiques qui se suivent tiennent sur une seule carte : '
         '« 16 × 20s » au lieu de 16 lignes. Touche-la pour la déplier.',
