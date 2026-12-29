@@ -15,6 +15,15 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.40.0', '29 déc. 2026', 'Muscles', [
+    '🧍 Nouvel onglet Muscles : un bonhomme de face et de dos ; touche un '
+        'groupe pour voir ses exercices (les tiens, puis des exercices '
+        'proposés).',
+    '🏷️ Chaque exercice est rangé automatiquement dans ses groupes ; '
+        'touche ⚙ à côté d\'un exercice pour les modifier.',
+    '➕ « Ajouter un exercice » se filtre par groupe musculaire.',
+    '🏆 Les Records passent dans Stats (dernier onglet).',
+  ]),
   ChangelogEntry('2.39.2', '29 déc. 2026', 'Séries mieux regroupées', [
     '📋 Une série sans repos enregistré (la première, par exemple) rejoint '
         'maintenant son groupe : « 10 × 20s » au lieu de 1 + 9.',

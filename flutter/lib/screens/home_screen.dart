@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_flavor.dart';
 import '../models/profile.dart';
+import '../services/data_events.dart';
 import '../services/profile_prefs.dart';
 import '../services/role.dart';
 import '../services/session_store.dart';
@@ -15,7 +16,7 @@ import 'saisie_screen.dart';
 import 'stats_screen.dart';
 import 'calendar_screen.dart';
 import 'course_screen.dart';
-import 'records_screen.dart';
+import 'muscles_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -54,15 +55,27 @@ class _HomeScreenState extends State<HomeScreen> {
         unawaited(checkAndOfferUpdate(context, silent: true));
       }
     });
+    pendingExercise.addListener(_onPendingExercise);
     final uid = widget.profile.id;
     _screens = [
       SaisieScreen(userId: uid),
       StatsScreen(userId: uid),
       CalendarScreen(userId: uid),
-      RecordsScreen(userId: uid),
+      MusclesScreen(userId: uid),
       SettingsScreen(userId: uid, profile: widget.profile),
       if (kCourse) CourseScreen(userId: uid),
     ];
+  }
+
+  /// Un exercice demandé depuis Muscles : retour sur Saisie.
+  void _onPendingExercise() {
+    if (pendingExercise.value != null && mounted) setState(() => _idx = 0);
+  }
+
+  @override
+  void dispose() {
+    pendingExercise.removeListener(_onPendingExercise);
+    super.dispose();
   }
 
   /// Rôle du profil (admin / user) lu côté serveur : options
@@ -166,7 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
           BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month), label: 'Calendrier'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.emoji_events), label: 'Records'),
+              icon: Icon(Icons.accessibility_new), label: 'Muscles'),
           BottomNavigationBarItem(
               icon: Icon(Icons.settings), label: 'Réglages'),
         ],

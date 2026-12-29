@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'records_screen.dart';
 import '../app_flavor.dart';
 import '../models/perf.dart';
 import '../models/stats.dart';
@@ -43,6 +44,9 @@ class StatsScreen extends StatefulWidget {
 }
 
 class _StatsScreenState extends State<StatsScreen> {
+  /// Exercice, Bilan, (Course), Suivi du poids, Records.
+  static const _tabCount = kCourse ? 5 : 4;
+
   List<Perf> _all = []; // tout l'historique, chargé une fois
   List<String> _exercices = []; // ordre alphabétique (menu)
   String? _selected;
@@ -158,7 +162,7 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: kCourse ? 4 : 3,
+      length: _tabCount,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Stats'),
@@ -169,14 +173,15 @@ class _StatsScreenState extends State<StatsScreen> {
                 tooltip: 'Actualiser'),
           ],
           bottom: const TabBar(
-            isScrollable: kCourse,
-            tabAlignment: kCourse ? TabAlignment.start : null,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             labelPadding: EdgeInsets.symmetric(horizontal: 8),
             tabs: [
               Tab(text: 'Exercice'),
               Tab(text: 'Bilan'),
               if (kCourse) Tab(text: 'Course'),
               Tab(text: 'Suivi du poids'),
+              Tab(text: 'Records'),
             ],
           ),
         ),
@@ -186,10 +191,21 @@ class _StatsScreenState extends State<StatsScreen> {
                 ? LoadError(error: _error!, onRetry: _load)
                 : Column(
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                            child: _periodSelector(),
-                          ),
+                          // La période ne sert pas aux records (dernier onglet).
+                          Builder(builder: (ctx) {
+                            final c = DefaultTabController.of(ctx);
+                            return AnimatedBuilder(
+                              animation: c.animation!,
+                              builder: (_, __) =>
+                                  c.animation!.value > _tabCount - 1.5
+                                      ? const SizedBox.shrink()
+                                      : Padding(
+                                          padding: const EdgeInsets.fromLTRB(
+                                              16, 12, 16, 0),
+                                          child: _periodSelector(),
+                                        ),
+                            );
+                          }),
                           Expanded(
                             child: TabBarView(children: [
                               _exerciseTab(context),
@@ -202,6 +218,8 @@ class _StatsScreenState extends State<StatsScreen> {
                                   userId: widget.userId,
                                   days: _period.days,
                                   sessionDays: [for (final p in _all) p.date]),
+                              RecordsScreen(
+                                  userId: widget.userId, embedded: true),
                             ]),
                           ),
                         ],

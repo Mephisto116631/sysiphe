@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../models/muscles.dart';
 import '../../models/perf.dart';
 import '../../theme.dart';
 
@@ -210,12 +211,46 @@ class _PerfValueDialogState extends State<_PerfValueDialog> {
 }
 
 /// « + Ajouter un exercice » : liste des exercices connus, ou '' pour
-/// « Nouvel exercice… » ; null si fermé.
-Future<String?> pickExerciseSheet(BuildContext context, List<String> choices) =>
+/// « Nouvel exercice… » ; null si fermé. Avec [groups] (exercice → groupes
+/// musculaires), des puces permettent de filtrer par groupe.
+Future<String?> pickExerciseSheet(BuildContext context, List<String> choices,
+        {Map<String, Set<Muscle>> groups = const {}}) =>
     showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
       showDragHandle: true,
-      builder: (ctx) => SafeArea(
+      builder: (ctx) => _ExercisePicker(choices: choices, groups: groups),
+    );
+
+class _ExercisePicker extends StatefulWidget {
+  final List<String> choices;
+  final Map<String, Set<Muscle>> groups;
+
+  const _ExercisePicker({required this.choices, required this.groups});
+
+  @override
+  State<_ExercisePicker> createState() => _ExercisePickerState();
+}
+
+class _ExercisePickerState extends State<_ExercisePicker> {
+  Muscle? _filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final available = [
+      for (final m in Muscle.values)
+        if (widget.choices.any((e) => widget.groups[e]?.contains(m) ?? false))
+          m,
+    ];
+    final shown = [
+      for (final e in widget.choices)
+        if (_filter == null || (widget.groups[e]?.contains(_filter) ?? false))
+          e,
+    ];
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(context).size.height * 0.75),
         child: ListView(
           shrinkWrap: true,
           children: [
@@ -223,15 +258,41 @@ Future<String?> pickExerciseSheet(BuildContext context, List<String> choices) =>
               leading: const Icon(Icons.add_circle_outline,
                   color: AppTheme.primaryBlue),
               title: const Text('Nouvel exercice…'),
-              onTap: () => Navigator.pop(ctx, ''),
+              onTap: () => Navigator.pop(context, ''),
             ),
-            for (final e in choices)
+            if (available.isNotEmpty)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Tous'),
+                      selected: _filter == null,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => _filter = null),
+                    ),
+                    for (final m in available) ...[
+                      const SizedBox(width: 6),
+                      ChoiceChip(
+                        label: Text(m.label),
+                        selected: _filter == m,
+                        visualDensity: VisualDensity.compact,
+                        onSelected: (_) => setState(() => _filter = m),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            for (final e in shown)
               ListTile(
                 leading: const Icon(Icons.history),
                 title: Text(e, overflow: TextOverflow.ellipsis),
-                onTap: () => Navigator.pop(ctx, e),
+                onTap: () => Navigator.pop(context, e),
               ),
           ],
         ),
       ),
     );
+  }
+}

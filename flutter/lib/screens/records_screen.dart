@@ -16,7 +16,10 @@ import '../widgets/load_error.dart';
 class RecordsScreen extends StatefulWidget {
   final String userId;
 
-  const RecordsScreen({super.key, required this.userId});
+  /// Dans l'onglet Records de Stats : contenu seul, sans barre de titre.
+  final bool embedded;
+
+  const RecordsScreen({super.key, required this.userId, this.embedded = false});
 
   @override
   State<RecordsScreen> createState() => _RecordsScreenState();
@@ -113,6 +116,16 @@ class _RecordsScreenState extends State<RecordsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final body = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+            ? LoadError(error: _error!, onRetry: _load)
+            : _planche.isEmpty && _volume.isEmpty && _course.isEmpty
+                ? Center(
+                    child: Text('Aucun record',
+                        style: theme.textTheme.bodyMedium))
+                : _buildList(theme);
+    if (widget.embedded) return body;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Records'),
@@ -123,15 +136,7 @@ class _RecordsScreenState extends State<RecordsScreen> {
               tooltip: 'Actualiser'),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? LoadError(error: _error!, onRetry: _load)
-              : _planche.isEmpty && _volume.isEmpty && _course.isEmpty
-                  ? Center(
-                      child: Text('Aucun record',
-                          style: theme.textTheme.bodyMedium))
-                  : _buildList(theme),
+      body: body,
     );
   }
 

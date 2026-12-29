@@ -10,8 +10,16 @@ class NewExerciceDialog extends StatefulWidget {
   final List<String> existing;
   final Map<String, String> categories;
 
+  /// Fiche pré-remplie (exercice choisi depuis l'onglet Muscles).
+  final String initialName;
+  final String initialUnite;
+
   const NewExerciceDialog(
-      {super.key, required this.existing, this.categories = const {}});
+      {super.key,
+      required this.existing,
+      this.categories = const {},
+      this.initialName = '',
+      this.initialUnite = 'Reps'});
 
   @override
   State<NewExerciceDialog> createState() => _NewExerciceDialogState();
@@ -21,7 +29,7 @@ class _NewExerciceDialogState extends State<NewExerciceDialog> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _cat = TextEditingController(text: 'Musculation');
-  String _unite = 'Reps';
+  late String _unite = widget.initialUnite;
   late final _learner = CategoryLearner(widget.categories);
   bool _catChosen = false; // catégorie choisie à la main : plus de proposition
   bool _suggested = false;
@@ -34,6 +42,15 @@ class _NewExerciceDialogState extends State<NewExerciceDialog> {
     }
     return n.keys.toList()..sort((a, b) => n[b]!.compareTo(n[a]!));
   }();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialName.isNotEmpty) {
+      _name.text = widget.initialName;
+      _onName(widget.initialName);
+    }
+  }
 
   String get _defaultCat => _unite == 'Sec' ? 'Force Iso' : 'Musculation';
 
