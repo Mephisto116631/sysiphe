@@ -31,6 +31,13 @@ void main() {
           {Muscle.quadriceps});
     });
 
+    test('unité proposée : tenues en secondes, le reste en reps', () {
+      expect(presetUnit('Gainage'), 'Sec');
+      expect(presetUnit('L-sit'), 'Sec');
+      expect(presetUnit('Pompes diamant'), 'Reps');
+      expect(presetUnit('Squats'), 'Reps');
+    });
+
     test('chaque groupe a des exercices proposés', () {
       for (final m in Muscle.values) {
         expect(kMusclePresets[m], isNotEmpty, reason: m.name);

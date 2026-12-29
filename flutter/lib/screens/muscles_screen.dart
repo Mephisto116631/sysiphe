@@ -53,7 +53,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
 
   Future<void> _open(Muscle m) async {
     setState(() => _selected = m);
-    await showModalBottomSheet<void>(
+    final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
@@ -65,6 +65,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
       ),
     );
     if (mounted) setState(() => _selected = null);
+    if (picked != null) pendingExercise.value = picked;
   }
 
   /// Nouveaux groupes d'un exercice ; retourne les réglages mis à jour.
@@ -114,7 +115,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Text('Touche un muscle pour voir ses exercices.',
+          Text('Touche un muscle pour voir ses exercices, puis un exercice pour l'ajouter dans Saisie.',
               textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
         ],
       ),
@@ -185,6 +186,7 @@ class _MuscleSheetState extends State<_MuscleSheet> {
                   leading: const Icon(Icons.history),
                   title: Text(e, overflow: TextOverflow.ellipsis),
                   subtitle: _others(e),
+                  onTap: () => Navigator.pop(context, e),
                   trailing: IconButton(
                     icon: const Icon(Icons.tune),
                     tooltip: 'Groupes musculaires',
@@ -198,6 +200,8 @@ class _MuscleSheetState extends State<_MuscleSheet> {
                 ListTile(
                   leading: const Icon(Icons.fitness_center_outlined),
                   title: Text(p, overflow: TextOverflow.ellipsis),
+                  trailing: const Icon(Icons.add_circle_outline),
+                  onTap: () => Navigator.pop(context, p),
                 ),
             ],
             if (mine.isEmpty && presets.isEmpty)

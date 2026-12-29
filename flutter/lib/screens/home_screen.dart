@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_flavor.dart';
 import '../models/profile.dart';
+import '../services/data_events.dart';
 import '../services/profile_prefs.dart';
 import '../services/role.dart';
 import '../services/session_store.dart';
@@ -54,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
         unawaited(checkAndOfferUpdate(context, silent: true));
       }
     });
+    pendingExercise.addListener(_onPendingExercise);
     final uid = widget.profile.id;
     _screens = [
       SaisieScreen(userId: uid),
@@ -63,6 +65,17 @@ class _HomeScreenState extends State<HomeScreen> {
       SettingsScreen(userId: uid, profile: widget.profile),
       if (kCourse) CourseScreen(userId: uid),
     ];
+  }
+
+  /// Un exercice demandé depuis Muscles : retour sur Saisie.
+  void _onPendingExercise() {
+    if (pendingExercise.value != null && mounted) setState(() => _idx = 0);
+  }
+
+  @override
+  void dispose() {
+    pendingExercise.removeListener(_onPendingExercise);
+    super.dispose();
   }
 
   /// Rôle du profil (admin / user) lu côté serveur : options

@@ -101,6 +101,7 @@ class _SaisieScreenState extends State<SaisieScreen>
   void initState() {
     super.initState();
     dataVersion.addListener(_onDataChanged);
+    pendingExercise.addListener(_onPendingExercise);
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
     _init();
@@ -362,20 +363,60 @@ class _SaisieScreenState extends State<SaisieScreen>
     if (picked == null || !mounted) return;
     var name = picked;
     if (name.isEmpty) {
-      final res = await showDialog<(String, String, String)>(
-        context: context,
-        builder: (_) => NewExerciceDialog(
-            existing: _exerciceNames,
-            categories: {
-              for (final e in _exerciceMeta.entries) e.key: e.value.$2
-            }),
-      );
-      if (res == null) return;
-      name = res.$1;
-      // Nom déjà connu : on ouvre l'exercice existant, avec son unité d'origine.
-      if (!_exerciceNames.contains(name)) _newCardMeta[name] = (res.$2, res.$3);
+      final created = await _newExercise();
+      if (created == null) return;
+      name = created;
     }
     setState(() => _addedCards.add(name));
+  }
+
+  /// Fiche « Nouvel exercice » (éventuellement pré-remplie) ; renvoie le nom.
+  Future<String?> _newExercise(
+      {String initialName = '', String initialUnite = 'Reps'}) async {
+    final res = await showDialog<(String, String, String)>(
+      context: context,
+      builder: (_) => NewExerciceDialog(
+          existing: _exerciceNames,
+          initialName: initialName,
+          initialUnite: initialUnite,
+          categories: {
+            for (final e in _exerciceMeta.entries) e.key: e.value.$2
+          }),
+    );
+    if (res == null) return null;
+    final name = res.$1;
+    // Nom déjà connu : on ouvre l'exercice existant, avec son unité d'origine.
+    if (!_exerciceNames.contains(name)) _newCardMeta[name] = (res.$2, res.$3);
+    return name;
+  }
+
+  /// Exercice choisi dans l'onglet Muscles : sa carte s'ouvre ; s'il n'a
+  /// jamais été fait, la fiche « Nouvel exercice » s'ouvre pré-remplie.
+  void _onPendingExercise() {
+    final requested = pendingExercise.value;
+    if (requested == null || !mounted) return;
+    pendingExercise.value = null;
+    unawaited(_openRequested(requested));
+  }
+
+  Future<void> _openRequested(String requested) async {
+    final known = [..._exerciceNames, ..._recentNames]
+        .where((e) => sameExercise(e, requested))
+        .toList();
+    final name = known.isNotEmpty
+        ? known.first
+        : await _newExercise(
+            initialName: requested, initialUnite: presetUnit(requested));
+    if (name == null || !mounted) return;
+    setState(() {
+      if (!_addedCards.contains(name)) _addedCards.add(name);
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) {
+        _scroll.animateTo(_scroll.position.maxScrollExtent,
+            duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+      }
+    });
   }
 
   /// Une carte par exercice (planche comprise). L'exercice ouvert dans la
@@ -1124,6 +1165,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     _rest.dispose();
     WidgetsBinding.instance.removeObserver(this);
     dataVersion.removeListener(_onDataChanged);
+    pendingExercise.removeListener(_onPendingExercise);
     _exerciceCtrl.dispose();
     _chargeCtrl.dispose();
     _lestCtrl.dispose();

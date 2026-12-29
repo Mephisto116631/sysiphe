@@ -177,6 +177,16 @@ const _general = <String, Set<Muscle>>{
   'poignet': {Muscle.avantBras},
 };
 
+/// Unité proposée pour un exercice pré-enregistré : « Sec » pour les tenues
+/// (gainage, planche…), « Reps » sinon.
+String presetUnit(String exercice) {
+  const timed = {
+    'gainage', 'gainagelateral', 'lsit', 'hollow', 'suspension',
+    'farmer', 'planche', 'tuck', 'lever',
+  };
+  return exerciseTokens(exercice).any(timed.contains) ? 'Sec' : 'Reps';
+}
+
 String _same(String name) => exerciseTokens(name).join(' ');
 
 /// Deux noms désignent-ils le même exercice (casse, accents, pluriel) ?
