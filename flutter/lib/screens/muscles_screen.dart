@@ -115,8 +115,11 @@ class _MusclesScreenState extends State<MusclesScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          Text('Touche un muscle pour voir ses exercices, puis un exercice pour l'ajouter dans Saisie.',
-              textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+          Text(
+              "Touche un muscle pour voir ses exercices, puis un exercice "
+              "pour l'ajouter dans Saisie.",
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall),
         ],
       ),
     );
