@@ -1,6 +1,8 @@
 # Changements de base à appliquer à la main
 
-Rien en attente.
+En attente (facultatif) : `20261229_muscle_groups.sql` — colonne `muscle_groups` de `user_settings`.
+Sans elle, l'onglet Muscles garde les groupes choisis sur chaque appareil ; avec elle, ils suivent le profil.
+À coller dans le SQL Editor de Supabase, puis vérifier : `select muscle_groups from user_settings limit 1;`.
 
 Quand un changement de base est préparé sans être appliqué tout de suite, son script `.sql` est déposé ici avec
 sa marche à suivre (sauvegarde, SQL Editor, vérification). Une fois appliqué, il est déplacé dans

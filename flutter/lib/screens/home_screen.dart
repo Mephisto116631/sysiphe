@@ -15,7 +15,7 @@ import 'saisie_screen.dart';
 import 'stats_screen.dart';
 import 'calendar_screen.dart';
 import 'course_screen.dart';
-import 'records_screen.dart';
+import 'muscles_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -59,7 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
       SaisieScreen(userId: uid),
       StatsScreen(userId: uid),
       CalendarScreen(userId: uid),
-      RecordsScreen(userId: uid),
+      MusclesScreen(userId: uid),
       SettingsScreen(userId: uid, profile: widget.profile),
       if (kCourse) CourseScreen(userId: uid),
     ];
@@ -166,7 +166,7 @@ class _HomeScreenState extends State<HomeScreen> {
           BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month), label: 'Calendrier'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.emoji_events), label: 'Records'),
+              icon: Icon(Icons.accessibility_new), label: 'Muscles'),
           BottomNavigationBarItem(
               icon: Icon(Icons.settings), label: 'Réglages'),
         ],
