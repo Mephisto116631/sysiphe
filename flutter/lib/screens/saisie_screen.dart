@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import '../models/muscles.dart';
+import '../services/muscle_store.dart';
 import '../models/effort_settings.dart';
 import '../models/perf.dart';
 import '../models/rest_advice.dart';
@@ -351,7 +353,12 @@ class _SaisieScreenState extends State<SaisieScreen>
       ..._exerciceNames.where((e) => !_recentNames.contains(e)),
     ].where((e) => !already.contains(e)).toList();
     choices.retainWhere(proposedExercises(choices).contains);
-    final picked = await pickExerciseSheet(context, choices);
+    final overrides = await MuscleStore.load(widget.userId);
+    final groups = {
+      for (final e in choices) e: musclesOf(e, overrides: overrides),
+    };
+    if (!mounted) return;
+    final picked = await pickExerciseSheet(context, choices, groups: groups);
     if (picked == null || !mounted) return;
     var name = picked;
     if (name.isEmpty) {
