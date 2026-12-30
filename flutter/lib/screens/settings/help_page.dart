@@ -101,7 +101,8 @@ const kHelp = <HelpSection>[
     'Stats → Records : ta meilleure série et ta meilleure séance pour chaque '
         'exercice.',
     'Muscles : touche un groupe sur le bonhomme (Face / Dos) pour voir ses '
-        'exercices. L\'icône de réglage à côté d\'un exercice change ses '
+        'exercices. L\'icône liste en haut classe plusieurs exercices d\'un '
+        'coup dans un ou plusieurs groupes. L\'icône de réglage à côté d\'un exercice change ses '
         'groupes.',
     'Stats → Suivi du poids : la courbe de ton poids (chaque changement est gardé), '
         'ton IMC, ta masse grasse estimée, tes calories par jour et ton poids '

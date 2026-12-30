@@ -15,6 +15,11 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.41.0', '30 déc. 2026', 'Classer mes exercices', [
+    '✅ Muscles → icône liste : coche plusieurs exercices et assigne-leur '
+        'un ou plusieurs groupes, en plus ou à la place des groupes actuels.',
+    '🔍 Filtre « Sans groupe » pour repérer les exercices à classer.',
+  ]),
   ChangelogEntry('2.40.1', '30 déc. 2026', 'Muscles illustrés', [
     '🧍 L\'onglet Muscles utilise maintenant de vraies illustrations '
         'anatomiques (face et dos) ; touche un muscle pour le colorer et '

@@ -216,3 +216,31 @@ Set<Muscle> musclesOf(String exercice,
   }
   return const {};
 }
+
+/// Applique [groups] à chaque exercice de [names] : [add] les ajoute aux
+/// groupes actuels (auto compris), sinon les remplace. Un résultat vide
+/// supprime le choix : l'exercice retourne au classement automatique.
+Map<String, Set<Muscle>> assignGroups(Map<String, Set<Muscle>> overrides,
+    Iterable<String> names, Set<Muscle> groups,
+    {required bool add}) {
+  final next = {...overrides};
+  for (final n in names.toSet()) {
+    final merged = add
+        ? {...musclesOf(n, overrides: overrides), ...groups}
+        : {...groups};
+    if (merged.isEmpty) {
+      next.remove(n);
+    } else {
+      next[n] = merged;
+    }
+  }
+  return next;
+}
+
+/// Retire le choix de l'utilisateur pour [names] (retour à l'automatique).
+Map<String, Set<Muscle>> resetGroups(
+        Map<String, Set<Muscle>> overrides, Iterable<String> names) =>
+    {
+      for (final e in overrides.entries)
+        if (!names.contains(e.key)) e.key: e.value,
+    };
