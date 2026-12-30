@@ -100,11 +100,11 @@ const kHelp = <HelpSection>[
         'les jours de repos qui précèdent tes meilleures séances.',
     'Stats → Records : ta meilleure série et ta meilleure séance pour chaque '
         'exercice.',
-    'Muscles : touche un groupe sur le bonhomme (Face / Dos) pour voir ses '
+    'Groupes musculaires : touche un groupe sur l\'illustration (Face / Dos) pour voir ses '
         'exercices. L\'icône liste en haut classe plusieurs exercices d\'un '
         'coup dans un ou plusieurs groupes. L\'icône de réglage à côté d\'un exercice change ses '
         'groupes.',
-    'Stats → Muscles : le volume de chaque groupe par semaine (reps et '
+    'Stats → Groupes musculaires : le volume de chaque groupe par semaine (reps et '
         'secondes séparées) et sa variation sur la période.',
     'Stats → Suivi du poids : la courbe de ton poids (chaque changement est gardé), '
         'ton IMC, ta masse grasse estimée, tes calories par jour et ton poids '

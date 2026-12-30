@@ -103,7 +103,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Muscles'),
+        title: const Text('Groupes musculaires'),
         actions: [
           IconButton(
             icon: const Icon(Icons.checklist),
@@ -144,7 +144,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-              "Touche un muscle pour voir ses exercices, puis un exercice "
+              "Touche un groupe musculaire pour voir ses exercices, puis un exercice "
               "pour l'ajouter dans Saisie.",
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall),

@@ -180,7 +180,7 @@ class _StatsScreenState extends State<StatsScreen> {
             tabs: [
               Tab(text: 'Exercice'),
               Tab(text: 'Bilan'),
-              Tab(text: 'Muscles'),
+              Tab(text: 'Groupes musculaires'),
               if (kCourse) Tab(text: 'Course'),
               Tab(text: 'Suivi du poids'),
               Tab(text: 'Records'),
