@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'records_screen.dart';
+import '../widgets/stats/muscles_stats_tab.dart';
 import '../app_flavor.dart';
 import '../models/perf.dart';
 import '../models/stats.dart';
@@ -44,8 +45,8 @@ class StatsScreen extends StatefulWidget {
 }
 
 class _StatsScreenState extends State<StatsScreen> {
-  /// Exercice, Bilan, (Course), Suivi du poids, Records.
-  static const _tabCount = kCourse ? 5 : 4;
+  /// Exercice, Bilan, Muscles, (Course), Suivi du poids, Records.
+  static const _tabCount = kCourse ? 6 : 5;
 
   List<Perf> _all = []; // tout l'historique, chargé une fois
   List<String> _exercices = []; // ordre alphabétique (menu)
@@ -179,6 +180,7 @@ class _StatsScreenState extends State<StatsScreen> {
             tabs: [
               Tab(text: 'Exercice'),
               Tab(text: 'Bilan'),
+              Tab(text: 'Groupes musculaires'),
               if (kCourse) Tab(text: 'Course'),
               Tab(text: 'Suivi du poids'),
               Tab(text: 'Records'),
@@ -210,6 +212,10 @@ class _StatsScreenState extends State<StatsScreen> {
                             child: TabBarView(children: [
                               _exerciseTab(context),
                               Builder(builder: _bilanTab),
+                              MusclesStatsTab(
+                                  userId: widget.userId,
+                                  perfs: _all,
+                                  days: _period.days),
                               if (kCourse)
                                 CourseStatsTab(
                                     userId: widget.userId,

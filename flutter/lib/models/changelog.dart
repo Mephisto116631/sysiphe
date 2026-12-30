@@ -15,18 +15,28 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.42.1', '30 déc. 2026', 'Vocabulaire', [
+    '🏷️ « Muscles » devient « Groupes musculaires » dans toute l\'app.',
+  ]),
+  ChangelogEntry('2.42.0', '30 déc. 2026', 'Progrès par groupe musculaire', [
+    '📈 Stats → Groupes musculaires : le volume de chaque groupe (répétitions et '
+        'secondes séparées) par semaine, avec la variation par rapport à la '
+        'période précédente.',
+    '🧍 Dans Groupes musculaires, la fiche d\'un groupe montre ses progrès des 3 '
+        'derniers mois.',
+  ]),
   ChangelogEntry('2.41.0', '30 déc. 2026', 'Classer mes exercices', [
-    '✅ Muscles → icône liste : coche plusieurs exercices et assigne-leur '
+    '✅ Groupes musculaires → icône liste : coche plusieurs exercices et assigne-leur '
         'un ou plusieurs groupes, en plus ou à la place des groupes actuels.',
     '🔍 Filtre « Sans groupe » pour repérer les exercices à classer.',
   ]),
-  ChangelogEntry('2.40.1', '30 déc. 2026', 'Muscles illustrés', [
-    '🧍 L\'onglet Muscles utilise maintenant de vraies illustrations '
-        'anatomiques (face et dos) ; touche un muscle pour le colorer et '
+  ChangelogEntry('2.40.1', '30 déc. 2026', 'Illustrations des groupes musculaires', [
+    '🧍 L\'onglet Groupes musculaires utilise maintenant de vraies illustrations '
+        'anatomiques (face et dos) ; touche un groupe musculaire pour le colorer et '
         'voir ses exercices.',
   ]),
-  ChangelogEntry('2.40.0', '29 déc. 2026', 'Muscles', [
-    '🧍 Nouvel onglet Muscles : un bonhomme de face et de dos ; touche un '
+  ChangelogEntry('2.40.0', '29 déc. 2026', 'Groupes musculaires', [
+    '🧍 Nouvel onglet Groupes musculaires : un bonhomme de face et de dos ; touche un '
         'groupe pour voir ses exercices (les tiens, puis des exercices '
         'proposés).',
     '🏷️ Chaque exercice est rangé automatiquement dans ses groupes ; '

@@ -10,7 +10,7 @@ class NewExerciceDialog extends StatefulWidget {
   final List<String> existing;
   final Map<String, String> categories;
 
-  /// Fiche pré-remplie (exercice choisi depuis l'onglet Muscles).
+  /// Fiche pré-remplie (exercice choisi depuis l'onglet Groupes musculaires).
   final String initialName;
   final String initialUnite;
 

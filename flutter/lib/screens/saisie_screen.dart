@@ -390,7 +390,7 @@ class _SaisieScreenState extends State<SaisieScreen>
     return name;
   }
 
-  /// Exercice choisi dans l'onglet Muscles : sa carte s'ouvre ; s'il n'a
+  /// Exercice choisi dans l'onglet Groupes musculaires : sa carte s'ouvre ; s'il n'a
   /// jamais été fait, la fiche « Nouvel exercice » s'ouvre pré-remplie.
   void _onPendingExercise() {
     final requested = pendingExercise.value;

@@ -179,7 +179,7 @@ class _HomeScreenState extends State<HomeScreen> {
           BottomNavigationBarItem(
               icon: Icon(Icons.calendar_month), label: 'Calendrier'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.accessibility_new), label: 'Muscles'),
+              icon: Icon(Icons.accessibility_new), label: 'Groupes'),
           BottomNavigationBarItem(
               icon: Icon(Icons.settings), label: 'Réglages'),
         ],
