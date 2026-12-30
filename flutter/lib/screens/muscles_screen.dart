@@ -4,6 +4,8 @@ import '../services/data_events.dart';
 import '../services/muscle_store.dart';
 import '../services/supabase_service.dart';
 import '../widgets/body_figure.dart';
+import '../widgets/muscle_groups_dialog.dart';
+import 'muscle_assign_screen.dart';
 
 /// Bonhomme de face / de dos : un appui sur un groupe musculaire liste ses
 /// exercices (les tiens, puis les exercices pré-enregistrés).
@@ -90,7 +92,23 @@ class _MusclesScreenState extends State<MusclesScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Muscles')),
+      appBar: AppBar(
+        title: const Text('Muscles'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.checklist),
+            tooltip: 'Classer mes exercices',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => MuscleAssignScreen(userId: widget.userId)),
+              );
+              _load();
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         children: [
@@ -149,12 +167,12 @@ class _MuscleSheetState extends State<_MuscleSheet> {
 
   Future<void> _edit(String exercice) async {
     final current = musclesOf(exercice, overrides: _overrides);
-    final res = await showDialog<Set<Muscle>>(
+    final res = await showDialog<(Set<Muscle>, bool)>(
       context: context,
-      builder: (_) => _GroupsDialog(exercice: exercice, initial: current),
+      builder: (_) => MuscleGroupsDialog(title: exercice, initial: current),
     );
     if (res == null) return;
-    final next = await widget.onChange(exercice, res);
+    final next = await widget.onChange(exercice, res.$1);
     if (mounted) setState(() => _overrides = next);
   }
 
@@ -229,51 +247,5 @@ class _MuscleSheetState extends State<_MuscleSheet> {
         .map((m) => m.label)
         .toList();
     return others.isEmpty ? null : Text('Aussi : ${others.join(', ')}');
-  }
-}
-
-/// Choix des groupes musculaires d'un exercice.
-class _GroupsDialog extends StatefulWidget {
-  final String exercice;
-  final Set<Muscle> initial;
-
-  const _GroupsDialog({required this.exercice, required this.initial});
-
-  @override
-  State<_GroupsDialog> createState() => _GroupsDialogState();
-}
-
-class _GroupsDialogState extends State<_GroupsDialog> {
-  late final Set<Muscle> _sel = {...widget.initial};
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.exercice),
-      content: SingleChildScrollView(
-        child: Wrap(
-          spacing: 6,
-          runSpacing: 4,
-          children: [
-            for (final m in Muscle.values)
-              FilterChip(
-                label: Text(m.label),
-                selected: _sel.contains(m),
-                visualDensity: VisualDensity.compact,
-                onSelected: (on) =>
-                    setState(() => on ? _sel.add(m) : _sel.remove(m)),
-              ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Annuler')),
-        FilledButton(
-            onPressed: () => Navigator.pop(context, _sel),
-            child: const Text('Valider')),
-      ],
-    );
   }
 }

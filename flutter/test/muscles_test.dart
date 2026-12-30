@@ -45,6 +45,32 @@ void main() {
     });
   });
 
+  group('classement par lot', () {
+    test('ajouter garde les groupes actuels', () {
+      final r = assignGroups({}, ['Dips', 'Tabata'], {Muscle.epaules},
+          add: true);
+      expect(r['Dips'], {Muscle.pectoraux, Muscle.triceps, Muscle.epaules});
+      expect(r['Tabata'], {Muscle.epaules});
+    });
+
+    test('remplacer écrase ; vide = retour à l\'automatique', () {
+      var r = assignGroups({}, ['Dips'], {Muscle.dorsaux}, add: false);
+      expect(r['Dips'], {Muscle.dorsaux});
+      r = assignGroups(r, ['Dips'], {}, add: false);
+      expect(r.containsKey('Dips'), isFalse);
+      expect(musclesOf('Dips', overrides: r),
+          {Muscle.pectoraux, Muscle.triceps});
+    });
+
+    test('resetGroups retire seulement les exercices demandés', () {
+      final r = resetGroups({
+        'A': {Muscle.abdos},
+        'B': {Muscle.mollets}
+      }, ['A']);
+      expect(r.keys, ['B']);
+    });
+  });
+
   group('MuscleStore', () {
     test('encode / decode', () {
       final m = {
