@@ -106,7 +106,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
           const SizedBox(height: 12),
           Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 320),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: BodyFigure(
                 back: _back,
                 selected: _selected,
