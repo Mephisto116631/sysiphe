@@ -15,6 +15,11 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.40.1', '30 déc. 2026', 'Muscles illustrés', [
+    '🧍 L\'onglet Muscles utilise maintenant de vraies illustrations '
+        'anatomiques (face et dos) ; touche un muscle pour le colorer et '
+        'voir ses exercices.',
+  ]),
   ChangelogEntry('2.40.0', '29 déc. 2026', 'Muscles', [
     '🧍 Nouvel onglet Muscles : un bonhomme de face et de dos ; touche un '
         'groupe pour voir ses exercices (les tiens, puis des exercices '

@@ -61,8 +61,8 @@ void main() {
       for (final back in [false, true]) {
         for (final m in bodyRegions(back: back).keys) {
           var hit = false;
-          for (var x = 0.0; x < kBodyW && !hit; x += 2) {
-            for (var y = 0.0; y < kBodyH && !hit; y += 2) {
+          for (var x = 0.0; x < kBodyW && !hit; x += 6) {
+            for (var y = 0.0; y < kBodyH && !hit; y += 6) {
               hit = muscleAt(Offset(x, y), back: back) == m;
             }
           }
@@ -72,14 +72,14 @@ void main() {
     });
 
     test('symétrie gauche / droite', () {
-      expect(muscleAt(const Offset(80, 95), back: false), Muscle.pectoraux);
-      expect(muscleAt(const Offset(120, 95), back: false), Muscle.pectoraux);
-      expect(muscleAt(const Offset(100, 150), back: false), Muscle.abdos);
-      expect(muscleAt(const Offset(100, 90), back: true), Muscle.trapezes);
+      expect(muscleAt(const Offset(390, 330), back: false), Muscle.pectoraux);
+      expect(muscleAt(const Offset(474, 330), back: false), Muscle.pectoraux);
+      expect(muscleAt(const Offset(432, 480), back: false), Muscle.abdos);
+      expect(muscleAt(const Offset(432, 300), back: true), Muscle.trapezes);
     });
 
     test('hors du corps : rien', () {
-      expect(muscleAt(const Offset(5, 5), back: false), isNull);
+      expect(muscleAt(const Offset(20, 20), back: false), isNull);
     });
 
     testWidgets('un appui sur un groupe est remonté', (t) async {
@@ -95,7 +95,8 @@ void main() {
         ),
       ));
       final box = t.getTopLeft(find.byType(BodyFigure));
-      await t.tapAt(box + const Offset(100, 150)); // k = 1 (200 px de large)
+      // 200 px de large : échelle 200 / 864.
+      await t.tapAt(box + const Offset(100, 111)); // centre des abdos
       expect(got, Muscle.abdos);
     });
   });

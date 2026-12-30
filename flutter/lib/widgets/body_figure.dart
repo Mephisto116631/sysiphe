@@ -1,16 +1,9 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import '../models/muscles.dart';
 
-/// Repère du dessin : 200 × 420.
-const kBodyW = 200.0;
-const kBodyH = 420.0;
-
-Path _oval(double l, double t, double r, double b) =>
-    Path()..addOval(Rect.fromLTRB(l, t, r, b));
-
-Path _round(double l, double t, double r, double b, double rad) => Path()
-  ..addRRect(RRect.fromLTRBR(l, t, r, b, Radius.circular(rad)));
+/// Repère des zones : pixels des illustrations (864 × 1152).
+const kBodyW = 864.0;
+const kBodyH = 1152.0;
 
 Path _poly(List<double> xy) {
   final p = Path()..moveTo(xy[0], xy[1]);
@@ -20,62 +13,46 @@ Path _poly(List<double> xy) {
   return p..close();
 }
 
-/// Symétrique par rapport à l'axe vertical du corps (x → 200 − x).
-Path _mirror(Path p) {
-  final m = Matrix4.identity()
-    ..translate(kBodyW, 0.0)
-    ..scale(-1.0, 1.0);
-  return p.transform(Float64List.fromList(m.storage));
+/// Zone dessinée côté gauche de l'image, reprise en miroir à droite
+/// (x → 864 − x).
+Path _pair(List<double> xy) {
+  final mirrored = [
+    for (var i = 0; i < xy.length; i += 2) ...[kBodyW - xy[i], xy[i + 1]],
+  ];
+  return Path()
+    ..addPath(_poly(xy), Offset.zero)
+    ..addPath(_poly(mirrored), Offset.zero);
 }
-
-Path _both(Path left) =>
-    Path.combine(PathOperation.union, left, _mirror(left));
-
-/// Silhouette (tête, tronc, bras, jambes).
-Path bodySilhouette() {
-  final half = Path()
-    ..addPath(_poly([56, 68, 100, 68, 100, 210, 72, 210, 66, 120]), Offset.zero)
-    ..addPath(_poly([54, 70, 36, 76, 28, 150, 44, 154, 56, 112]), Offset.zero)
-    ..addPath(_poly([28, 152, 44, 156, 36, 226, 20, 222]), Offset.zero)
-    ..addPath(_poly([72, 208, 100, 208, 98, 312, 74, 312]), Offset.zero)
-    ..addPath(_poly([74, 314, 98, 314, 94, 402, 78, 402]), Offset.zero);
-  return Path.combine(PathOperation.union, _both(half), _head());
-}
-
-Path _head() => Path()
-  ..addOval(Rect.fromCenter(center: const Offset(100, 30), width: 36, height: 44))
-  ..addRRect(RRect.fromLTRBR(90, 48, 110, 68, const Radius.circular(4)));
 
 /// Zones tactiles de chaque groupe, dans l'ordre de dessin (la dernière est
 /// au-dessus). [back] : vue de dos.
 Map<Muscle, Path> bodyRegions({required bool back}) {
   if (!back) {
     return {
-      Muscle.quadriceps: _both(_oval(73, 216, 99, 302)),
-      Muscle.mollets: _both(_oval(76, 320, 94, 388)),
-      Muscle.obliques: _both(_oval(68, 122, 84, 198)),
-      Muscle.abdos: _round(85, 118, 115, 202, 8),
-      Muscle.pectoraux: _both(_oval(61, 74, 99, 112)),
-      Muscle.epaules: _both(_oval(34, 64, 60, 96)),
-      Muscle.biceps: _both(_oval(31, 98, 49, 140)),
-      Muscle.avantBras: _both(_oval(22, 150, 42, 216)),
+      Muscle.quadriceps: _pair([340, 545, 425, 560, 418, 700, 405, 790, 370, 800, 340, 720, 330, 620]),
+      Muscle.mollets: _pair([342, 860, 398, 850, 410, 930, 395, 1030, 365, 1040, 345, 960]),
+      Muscle.obliques: _pair([345, 385, 385, 395, 380, 500, 372, 540, 345, 520, 338, 450]),
+      Muscle.abdos: _poly([395, 385, 432, 380, 469, 385, 480, 470, 470, 545, 432, 572, 394, 545, 384, 470]),
+      Muscle.pectoraux: _pair([352, 282, 432, 290, 432, 372, 395, 385, 358, 368, 345, 330]),
+      Muscle.epaules: _pair([300, 262, 335, 255, 350, 285, 345, 335, 318, 350, 290, 330, 283, 290]),
+      Muscle.biceps: _pair([290, 345, 325, 345, 318, 420, 302, 462, 272, 455, 268, 400]),
+      Muscle.avantBras: _pair([262, 468, 300, 470, 285, 540, 262, 598, 232, 590, 240, 540]),
     };
   }
   return {
-    Muscle.mollets: _both(_oval(76, 320, 95, 390)),
-    Muscle.ischios: _both(_oval(73, 252, 99, 308)),
-    Muscle.fessiers: _both(_oval(72, 208, 100, 248)),
-    Muscle.dorsaux:
-        _both(_poly([98, 120, 72, 94, 62, 116, 76, 180, 98, 174])),
-    Muscle.lombaires: _round(86, 178, 114, 212, 8),
-    Muscle.trapezes: _poly([100, 58, 128, 74, 100, 114, 72, 74]),
-    Muscle.epaules: _both(_oval(34, 64, 60, 96)),
-    Muscle.triceps: _both(_oval(31, 98, 49, 140)),
-    Muscle.avantBras: _both(_oval(22, 150, 42, 216)),
+      Muscle.mollets: _pair([345, 845, 412, 845, 418, 920, 400, 1000, 365, 1000, 345, 920]),
+      Muscle.ischios: _pair([345, 655, 420, 660, 415, 780, 400, 830, 365, 830, 342, 740]),
+      Muscle.fessiers: _pair([340, 515, 428, 520, 428, 630, 380, 645, 340, 600]),
+      Muscle.dorsaux: _pair([348, 320, 425, 420, 425, 500, 380, 505, 345, 470, 338, 390]),
+      Muscle.lombaires: _poly([395, 435, 469, 435, 480, 500, 432, 520, 384, 500]),
+      Muscle.trapezes: _poly([432, 150, 405, 175, 350, 235, 380, 300, 432, 420, 484, 300, 514, 235, 459, 175]),
+      Muscle.epaules: _pair([300, 262, 335, 255, 350, 285, 345, 335, 318, 350, 290, 330, 283, 290]),
+      Muscle.triceps: _pair([290, 345, 325, 345, 318, 420, 302, 462, 272, 455, 268, 400]),
+      Muscle.avantBras: _pair([255, 468, 292, 470, 280, 540, 255, 590, 228, 585, 235, 535]),
   };
 }
 
-/// Groupe touché au point [p] (repère 200 × 420), ou null.
+/// Groupe touché au point [p] (repère 864 × 1152), ou null.
 Muscle? muscleAt(Offset p, {required bool back}) {
   final regions = bodyRegions(back: back).entries.toList();
   for (final e in regions.reversed) {
@@ -84,7 +61,8 @@ Muscle? muscleAt(Offset p, {required bool back}) {
   return null;
 }
 
-/// Bonhomme de face ou de dos ; un appui sur un groupe appelle [onTap].
+/// Illustration anatomique de face ou de dos ; un appui sur un groupe appelle
+/// [onTap]. Les zones sont à peine visibles, le groupe choisi est coloré.
 class BodyFigure extends StatelessWidget {
   final bool back;
   final Muscle? selected;
@@ -99,7 +77,7 @@ class BodyFigure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final color = Theme.of(context).colorScheme.primary;
     return AspectRatio(
       aspectRatio: kBodyW / kBodyH,
       child: LayoutBuilder(
@@ -111,14 +89,24 @@ class BodyFigure extends StatelessWidget {
               final m = muscleAt(d.localPosition / k, back: back);
               if (m != null) onTap(m);
             },
-            child: CustomPaint(
-              size: Size(box.maxWidth, box.maxWidth * kBodyH / kBodyW),
-              painter: _BodyPainter(
-                back: back,
-                selected: selected,
-                silhouette: scheme.surfaceContainerHighest,
-                outline: scheme.outlineVariant,
-                muscle: scheme.primary,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ColoredBox(
+                    color: Colors.white,
+                    child: Image.asset(
+                      back ? 'assets/body_dos.jpg' : 'assets/body_face.jpg',
+                      fit: BoxFit.fill,
+                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                    ),
+                  ),
+                  CustomPaint(
+                    painter: _ZonesPainter(
+                        back: back, selected: selected, color: color),
+                  ),
+                ],
               ),
             ),
           );
@@ -128,48 +116,32 @@ class BodyFigure extends StatelessWidget {
   }
 }
 
-class _BodyPainter extends CustomPainter {
+class _ZonesPainter extends CustomPainter {
   final bool back;
   final Muscle? selected;
-  final Color silhouette;
-  final Color outline;
-  final Color muscle;
+  final Color color;
 
-  _BodyPainter({
-    required this.back,
-    required this.selected,
-    required this.silhouette,
-    required this.outline,
-    required this.muscle,
-  });
+  _ZonesPainter(
+      {required this.back, required this.selected, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final k = size.width / kBodyW;
-    canvas.save();
-    canvas.scale(k);
-    canvas.drawPath(bodySilhouette(), Paint()..color = silhouette);
-    canvas.drawPath(
-        bodySilhouette(),
-        Paint()
-          ..color = outline
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2);
+    canvas.scale(size.width / kBodyW);
     for (final e in bodyRegions(back: back).entries) {
       final on = e.key == selected;
       canvas.drawPath(
-          e.value, Paint()..color = muscle.withOpacity(on ? 0.85 : 0.28));
+          e.value, Paint()..color = color.withOpacity(on ? 0.55 : 0.08));
       canvas.drawPath(
           e.value,
           Paint()
-            ..color = muscle.withOpacity(on ? 1 : 0.6)
+            ..color = color.withOpacity(on ? 1 : 0.35)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = on ? 2 : 1);
+            ..strokeJoin = StrokeJoin.round
+            ..strokeWidth = on ? 5 : 2);
     }
-    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(_BodyPainter o) =>
-      o.back != back || o.selected != selected || o.muscle != muscle;
+  bool shouldRepaint(_ZonesPainter o) =>
+      o.back != back || o.selected != selected || o.color != color;
 }
