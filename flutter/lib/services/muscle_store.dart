@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../models/muscles.dart';
+import 'data_events.dart';
 import 'supabase_service.dart';
 import 'ui_prefs.dart';
 
@@ -57,6 +58,7 @@ class MuscleStore {
     try {
       await UiPrefs.setString(_local(userId), jsonEncode(data));
     } catch (_) {/* non bloquant */}
+    muscleGroupsVersion.value++;
     try {
       await SupabaseService.instance.settings.saveSettings(userId, {_col: data});
       return true;

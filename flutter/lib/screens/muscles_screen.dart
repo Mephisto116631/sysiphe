@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import '../models/muscle_progress.dart';
 import '../models/muscles.dart';
+import '../models/perf.dart';
 import '../services/data_events.dart';
 import '../services/muscle_store.dart';
 import '../services/supabase_service.dart';
 import '../widgets/body_figure.dart';
 import '../widgets/muscle_groups_dialog.dart';
+import '../widgets/stats/muscle_volume_view.dart';
 import 'muscle_assign_screen.dart';
 
 /// Bonhomme de face / de dos : un appui sur un groupe musculaire liste ses
@@ -23,6 +26,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
   Muscle? _selected;
   List<String> _owned = [];
   Map<String, Set<Muscle>> _overrides = {};
+  List<Perf> _perfs = [];
 
   @override
   void initState() {
@@ -40,6 +44,10 @@ class _MusclesScreenState extends State<MusclesScreen> {
   Future<void> _load() async {
     final overrides = await MuscleStore.load(widget.userId);
     var owned = _owned;
+    var perfs = _perfs;
+    try {
+      perfs = await SupabaseService.instance.perfs.getAllPerfs(widget.userId);
+    } catch (_) {/* hors ligne : historique précédent */}
     try {
       final meta =
           await SupabaseService.instance.perfs.getExerciceMeta(widget.userId);
@@ -50,6 +58,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
     setState(() {
       _overrides = overrides;
       _owned = owned;
+      _perfs = perfs;
     });
   }
 
@@ -63,6 +72,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
         muscle: m,
         owned: _owned,
         overrides: _overrides,
+        perfs: _perfs,
         onChange: _setGroups,
       ),
     );
@@ -148,6 +158,7 @@ class _MuscleSheet extends StatefulWidget {
   final Muscle muscle;
   final List<String> owned;
   final Map<String, Set<Muscle>> overrides;
+  final List<Perf> perfs;
   final Future<Map<String, Set<Muscle>>> Function(String, Set<Muscle>)
       onChange;
 
@@ -155,6 +166,7 @@ class _MuscleSheet extends StatefulWidget {
     required this.muscle,
     required this.owned,
     required this.overrides,
+    required this.perfs,
     required this.onChange,
   });
 
@@ -187,10 +199,13 @@ class _MuscleSheetState extends State<_MuscleSheet> {
       for (final p in kMusclePresets[widget.muscle] ?? const <String>[])
         if (!mine.any((e) => sameExercise(e, p))) p,
     ];
+    final volume = muscleProgress(widget.perfs, _overrides, days: 90)
+        .where((v) => v.muscle == widget.muscle)
+        .firstOrNull;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.7),
+            maxHeight: MediaQuery.of(context).size.height * 0.8),
         child: ListView(
           shrinkWrap: true,
           padding: const EdgeInsets.only(bottom: 16),
@@ -200,6 +215,13 @@ class _MuscleSheetState extends State<_MuscleSheet> {
               child: Text(widget.muscle.label,
                   style: theme.textTheme.titleLarge),
             ),
+            if (volume != null) ...[
+              _header(theme, 'Progrès · 3 derniers mois'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: MuscleVolumeView(volume: volume, chartHeight: 140),
+              ),
+            ],
             if (mine.isNotEmpty) ...[
               _header(theme, 'Tes exercices'),
               for (final e in mine)

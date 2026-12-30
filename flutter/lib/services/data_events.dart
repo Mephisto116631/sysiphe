@@ -10,4 +10,7 @@ final dataVersion = ValueNotifier<int>(0);
 /// la valeur à null.
 final pendingExercise = ValueNotifier<String?>(null);
 
+/// Incrémenté quand les groupes musculaires d'un exercice changent.
+final muscleGroupsVersion = ValueNotifier<int>(0);
+
 void notifyDataChanged() => dataVersion.value++;

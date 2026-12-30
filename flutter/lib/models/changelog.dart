@@ -15,6 +15,13 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.42.0', '30 déc. 2026', 'Progrès par muscle', [
+    '📈 Stats → Muscles : le volume de chaque groupe (répétitions et '
+        'secondes séparées) par semaine, avec la variation par rapport à la '
+        'période précédente.',
+    '🧍 Dans Muscles, la fiche d\'un groupe montre ses progrès des 3 '
+        'derniers mois.',
+  ]),
   ChangelogEntry('2.41.0', '30 déc. 2026', 'Classer mes exercices', [
     '✅ Muscles → icône liste : coche plusieurs exercices et assigne-leur '
         'un ou plusieurs groupes, en plus ou à la place des groupes actuels.',
