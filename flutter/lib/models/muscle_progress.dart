@@ -62,7 +62,7 @@ List<MuscleVolume> muscleProgress(
   final t = now ?? DateTime.now();
   final end = DateTime(t.year, t.month, t.day).add(const Duration(days: 1));
   final from = days == null ? null : end.subtract(Duration(days: days));
-  final prevFrom = from == null ? null : from.subtract(Duration(days: days!));
+  final prevFrom = from?.subtract(Duration(days: days!));
   final cache = <String, Set<Muscle>>{};
   final acc = <Muscle, _Acc>{};
 
