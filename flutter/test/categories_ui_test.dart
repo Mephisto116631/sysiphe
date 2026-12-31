@@ -86,8 +86,12 @@ void main() {
     await t.pump();
     expect(find.text('Proposés d\'après le nom'), findsOneWidget);
     // Choix manuel : on retire les pectoraux, on ajoute les épaules.
-    await t.tap(find.widgetWithText(FilterChip, 'Pectoraux'));
-    await t.tap(find.widgetWithText(FilterChip, 'Épaules'));
+    final pec = find.widgetWithText(FilterChip, 'Pectoraux');
+    final epa = find.widgetWithText(FilterChip, 'Épaules');
+    await t.ensureVisible(pec);
+    await t.tap(pec);
+    await t.ensureVisible(epa);
+    await t.tap(epa);
     await t.pump();
     await t.tap(find.text('Créer'));
     await t.pumpAndSettle();
