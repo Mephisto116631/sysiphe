@@ -104,7 +104,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
                 MaterialPageRoute(
                     builder: (_) => MuscleAssignScreen(userId: widget.userId)),
               );
-              _load();
+              await _load();
             },
           ),
         ],
