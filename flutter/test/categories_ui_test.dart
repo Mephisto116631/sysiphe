@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sysiphe/models/muscles.dart';
 import 'package:sysiphe/theme.dart';
 import 'package:sysiphe/widgets/saisie/new_exercice_dialog.dart';
 
@@ -56,6 +57,41 @@ void main() {
     await t.tap(find.text('Créer'));
     await t.pumpAndSettle();
     expect(res, ('Handstand PU', 'Reps', 'Pompe'));
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('nouvel exercice : groupes musculaires proposés et modifiables',
+      (t) async {
+    t.view.physicalSize = const Size(360 * 3, 780 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    Set<Muscle>? groups;
+    await t.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: Builder(
+        builder: (ctx) => Scaffold(
+          body: TextButton(
+            onPressed: () => showDialog(
+                context: ctx,
+                builder: (_) => NewExerciceDialog(
+                    existing: const [], onGroups: (g) => groups = g)),
+            child: const Text('ouvrir'),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.text('ouvrir'));
+    await t.pumpAndSettle();
+    await t.enterText(find.widgetWithText(TextFormField, 'Nom'), 'Pompes diamant');
+    await t.pump();
+    expect(find.text('Proposés d\'après le nom'), findsOneWidget);
+    // Choix manuel : on retire les pectoraux, on ajoute les épaules.
+    await t.tap(find.widgetWithText(FilterChip, 'Pectoraux'));
+    await t.tap(find.widgetWithText(FilterChip, 'Épaules'));
+    await t.pump();
+    await t.tap(find.text('Créer'));
+    await t.pumpAndSettle();
+    expect(groups, {Muscle.triceps, Muscle.epaules});
     expect(t.takeException(), isNull);
   });
 }

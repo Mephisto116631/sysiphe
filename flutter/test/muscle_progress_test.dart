@@ -7,6 +7,7 @@ Perf p(String ex, DateTime d, double v, {String unite = 'Reps'}) => Perf(
     userId: 'u', date: d, exercice: ex, performance: v, unite: unite);
 
 void main() {
+  heatTests();
   final now = DateTime(2026, 12, 30); // mercredi
 
   test('reps et secondes séparées, une série compte pour chaque groupe', () {
@@ -62,5 +63,21 @@ void main() {
         {'Tabata': {Muscle.quadriceps}}, days: 30, now: now);
     expect(r.single.muscle, Muscle.quadriceps);
     expect(r.single.secs, 20);
+  });
+}
+
+void heatTests() {
+  final now = DateTime(2026, 12, 31);
+  test('chaleur : séries par groupe sur la fenêtre, toutes unités', () {
+    final h = muscleHeat([
+      p('Dips', DateTime(2026, 12, 30), 10),
+      p('Dips', DateTime(2026, 12, 29), 12),
+      p('Squats', DateTime(2026, 12, 29), 80, unite: 'Kg'),
+      p('Dips', DateTime(2026, 11, 1), 10), // hors des 7 jours
+    ], {}, days: 7, now: now);
+    expect(h[Muscle.triceps], 2);
+    expect(h[Muscle.pectoraux], 2);
+    expect(h[Muscle.quadriceps], 1);
+    expect(h[Muscle.mollets], isNull);
   });
 }

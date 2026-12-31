@@ -118,3 +118,28 @@ List<MuscleVolume> muscleProgress(
     });
   return out;
 }
+
+/// Nombre de séries (toutes unités) de chaque groupe sur les [days] derniers
+/// jours : sert à la carte de chaleur.
+Map<Muscle, int> muscleHeat(
+  List<Perf> perfs,
+  Map<String, Set<Muscle>> overrides, {
+  required int days,
+  DateTime? now,
+}) {
+  final t = now ?? DateTime.now();
+  final end = DateTime(t.year, t.month, t.day).add(const Duration(days: 1));
+  final from = end.subtract(Duration(days: days));
+  final cache = <String, Set<Muscle>>{};
+  final out = <Muscle, int>{};
+  for (final p in perfs) {
+    final d = DateTime(p.date.year, p.date.month, p.date.day);
+    if (d.isBefore(from) || !d.isBefore(end)) continue;
+    final groups = cache.putIfAbsent(
+        p.exercice, () => musclesOf(p.exercice, overrides: overrides));
+    for (final m in groups) {
+      out[m] = (out[m] ?? 0) + 1;
+    }
+  }
+  return out;
+}

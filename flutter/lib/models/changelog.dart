@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.43.0', '31 déc. 2026', 'Chaleur et fiche exercice', [
+    '🔥 Groupes musculaires → « Chaleur » : les zones se colorent du jaune '
+        'au rouge selon le nombre de séries sur 7, 30 ou 90 jours.',
+    '🏷️ La fiche « Nouvel exercice » propose les groupes musculaires '
+        '(d\'après le nom, modifiables).',
+    '⚙️ Réglages → Exercices : nouvelle action « Groupes musculaires » '
+        'pour chaque exercice.',
+  ]),
   ChangelogEntry('2.42.1', '30 déc. 2026', 'Vocabulaire', [
     '🏷️ « Muscles » devient « Groupes musculaires » dans toute l\'app.',
   ]),

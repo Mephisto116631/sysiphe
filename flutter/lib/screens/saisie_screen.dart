@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -370,21 +371,34 @@ class _SaisieScreenState extends State<SaisieScreen>
     setState(() => _addedCards.add(name));
   }
 
+  /// Groupes choisis dans la fiche d'un nouvel exercice : gardés seulement
+  /// s'ils diffèrent du classement automatique.
+  Future<void> _saveGroups(String name, Set<Muscle> groups) async {
+    if (groups.isEmpty || _exerciceNames.contains(name)) return;
+    final overrides = await MuscleStore.load(widget.userId);
+    if (setEquals(groups, musclesOf(name, overrides: overrides))) return;
+    await MuscleStore.save(
+        widget.userId, assignGroups(overrides, [name], groups, add: false));
+  }
+
   /// Fiche « Nouvel exercice » (éventuellement pré-remplie) ; renvoie le nom.
   Future<String?> _newExercise(
       {String initialName = '', String initialUnite = 'Reps'}) async {
+    var groups = <Muscle>{};
     final res = await showDialog<(String, String, String)>(
       context: context,
       builder: (_) => NewExerciceDialog(
           existing: _exerciceNames,
           initialName: initialName,
           initialUnite: initialUnite,
+          onGroups: (g) => groups = g,
           categories: {
             for (final e in _exerciceMeta.entries) e.key: e.value.$2
           }),
     );
     if (res == null) return null;
     final name = res.$1;
+    await _saveGroups(name, groups);
     // Nom déjà connu : on ouvre l'exercice existant, avec son unité d'origine.
     if (!_exerciceNames.contains(name)) _newCardMeta[name] = (res.$2, res.$3);
     return name;
@@ -847,14 +861,19 @@ class _SaisieScreenState extends State<SaisieScreen>
 
   /// « Nouvel exercice » : nom, unité et catégorie, puis formulaire prêt.
   Future<void> _newExercice() async {
+    var groups = <Muscle>{};
     final res = await showDialog<(String, String, String)>(
       context: context,
-      builder: (_) => NewExerciceDialog(existing: _exerciceNames, categories: {
-        for (final e in _exerciceMeta.entries) e.key: e.value.$2
-      }),
+      builder: (_) => NewExerciceDialog(
+          existing: _exerciceNames,
+          onGroups: (g) => groups = g,
+          categories: {
+            for (final e in _exerciceMeta.entries) e.key: e.value.$2
+          }),
     );
     if (res == null) return;
     final (name, unite, categorie) = res;
+    await _saveGroups(name, groups);
     if (_exerciceNames.contains(name)) {
       await _pickExercise(name); // existe déjà : on l'ouvre tel quel
       return;

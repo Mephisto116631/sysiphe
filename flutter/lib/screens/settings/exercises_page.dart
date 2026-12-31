@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../models/categorize.dart';
+import '../../models/muscles.dart';
 import '../../models/perf.dart';
+import '../../services/muscle_store.dart';
+import '../../widgets/muscle_groups_dialog.dart';
 import '../../services/data_events.dart';
 import '../../services/profile_prefs.dart';
 import '../../services/role.dart';
@@ -54,7 +57,15 @@ class ExerciseOps {
   }
 }
 
-enum _Action { rename, category, assistable, planche, model, intensity }
+enum _Action {
+  rename,
+  category,
+  groups,
+  assistable,
+  planche,
+  model,
+  intensity
+}
 
 /// Réglages → Exercices : une ligne par exercice ; un appui ouvre sa fiche
 /// (renommer, catégorie, assistable). Remplace les anciens écrans « Profils et
@@ -219,6 +230,14 @@ class _ExercisesPageState extends State<ExercisesPage> {
                 subtitle: Text(i.mixed ? 'Mélangée' : i.main),
                 onTap: () => Navigator.pop(ctx, _Action.category),
               ),
+            if (widget.ops.userId != null)
+              ListTile(
+                leading: const Icon(Icons.accessibility_new_outlined,
+                    color: AppTheme.primaryBlue),
+                title: const Text('Groupes musculaires'),
+                subtitle: const Text('Pour le filtre et les progrès'),
+                onTap: () => Navigator.pop(ctx, _Action.groups),
+              ),
             if (!planche)
               SwitchListTile(
                 secondary: const Icon(Icons.fitness_center_outlined,
@@ -240,6 +259,8 @@ class _ExercisesPageState extends State<ExercisesPage> {
         await _rename(i.exercice);
       case _Action.category:
         await _category(i);
+      case _Action.groups:
+        await _groups(i.exercice);
       case _Action.planche:
         await _run(() async {
           await widget.ops.saveSettings({'include_planche': !plancheOn});
@@ -268,6 +289,22 @@ class _ExercisesPageState extends State<ExercisesPage> {
                 ? '« ${i.exercice} » n\'est plus assistable'
                 : '« ${i.exercice} » est assistable');
     }
+  }
+
+  /// Groupes musculaires d'un exercice (choix gardé par l'utilisateur).
+  Future<void> _groups(String ex) async {
+    final uid = widget.ops.userId;
+    if (uid == null) return;
+    final overrides = await MuscleStore.load(uid);
+    if (!mounted) return;
+    final res = await showDialog<(Set<Muscle>, bool)>(
+      context: context,
+      builder: (_) => MuscleGroupsDialog(
+          title: ex, initial: musclesOf(ex, overrides: overrides)),
+    );
+    if (res == null) return;
+    await MuscleStore.save(
+        uid, assignGroups(overrides, [ex], res.$1, add: false));
   }
 
   Future<void> _rename(String ex) async {
