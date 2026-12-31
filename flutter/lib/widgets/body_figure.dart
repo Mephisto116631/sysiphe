@@ -52,6 +52,15 @@ Map<Muscle, Path> bodyRegions({required bool back}) {
   };
 }
 
+/// Couleur de la carte de chaleur : 0 = froid (bleu pâle), puis du jaune
+/// (peu) au rouge (beaucoup).
+Color heatColor(double h) {
+  final x = h.clamp(0.0, 1.0);
+  if (x <= 0) return const Color(0xFF90A4AE).withOpacity(0.18);
+  return HSVColor.fromAHSV(0.4 + 0.4 * x, 55.0 * (1 - x), 0.95, 0.95)
+      .toColor();
+}
+
 /// Groupe touché au point [p] (repère 864 × 1152), ou null.
 Muscle? muscleAt(Offset p, {required bool back}) {
   final regions = bodyRegions(back: back).entries.toList();
@@ -68,11 +77,16 @@ class BodyFigure extends StatelessWidget {
   final Muscle? selected;
   final ValueChanged<Muscle> onTap;
 
+  /// Carte de chaleur : intensité de 0 (froid) à 1 (très travaillé) par
+  /// groupe ; null = affichage normal.
+  final Map<Muscle, double>? heat;
+
   const BodyFigure({
     super.key,
     required this.back,
     required this.onTap,
     this.selected,
+    this.heat,
   });
 
   @override
@@ -104,7 +118,10 @@ class BodyFigure extends StatelessWidget {
                   ),
                   CustomPaint(
                     painter: _ZonesPainter(
-                        back: back, selected: selected, color: color),
+                        back: back,
+                        selected: selected,
+                        color: color,
+                        heat: heat),
                   ),
                 ],
               ),
@@ -120,21 +137,28 @@ class _ZonesPainter extends CustomPainter {
   final bool back;
   final Muscle? selected;
   final Color color;
+  final Map<Muscle, double>? heat;
 
   _ZonesPainter(
-      {required this.back, required this.selected, required this.color});
+      {required this.back,
+      required this.selected,
+      required this.color,
+      this.heat});
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.scale(size.width / kBodyW);
     for (final e in bodyRegions(back: back).entries) {
       final on = e.key == selected;
-      canvas.drawPath(
-          e.value, Paint()..color = color.withOpacity(on ? 0.55 : 0.08));
+      final h = heat?[e.key];
+      final fill = heat == null
+          ? color.withOpacity(on ? 0.55 : 0.08)
+          : heatColor(h ?? 0);
+      canvas.drawPath(e.value, Paint()..color = fill);
       canvas.drawPath(
           e.value,
           Paint()
-            ..color = color.withOpacity(on ? 1 : 0.35)
+            ..color = color.withOpacity(on ? 1 : (heat == null ? 0.35 : 0.2))
             ..style = PaintingStyle.stroke
             ..strokeJoin = StrokeJoin.round
             ..strokeWidth = on ? 5 : 2);
@@ -143,5 +167,8 @@ class _ZonesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ZonesPainter o) =>
-      o.back != back || o.selected != selected || o.color != color;
+      o.back != back ||
+      o.selected != selected ||
+      o.color != color ||
+      o.heat != heat;
 }

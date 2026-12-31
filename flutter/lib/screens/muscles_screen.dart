@@ -27,6 +27,8 @@ class _MusclesScreenState extends State<MusclesScreen> {
   List<String> _owned = [];
   Map<String, Set<Muscle>> _overrides = {};
   List<Perf> _perfs = [];
+  bool _heat = false;
+  int _heatDays = 30;
 
   @override
   void initState() {
@@ -60,6 +62,16 @@ class _MusclesScreenState extends State<MusclesScreen> {
       _owned = owned;
       _perfs = perfs;
     });
+  }
+
+  /// Intensité relative (0..1) de chaque groupe : séries / groupe le plus
+  /// travaillé de la période.
+  Map<Muscle, double> _heatMap() {
+    final sets = muscleHeat(_perfs, _overrides, days: _heatDays);
+    final max = sets.values.fold<int>(0, (a, b) => a > b ? a : b);
+    return {
+      for (final m in Muscle.values) m: max == 0 ? 0 : (sets[m] ?? 0) / max,
+    };
   }
 
   Future<void> _open(Muscle m) async {
@@ -114,7 +126,7 @@ class _MusclesScreenState extends State<MusclesScreen> {
                 MaterialPageRoute(
                     builder: (_) => MuscleAssignScreen(userId: widget.userId)),
               );
-              _load();
+              await _load();
             },
           ),
         ],
@@ -131,7 +143,28 @@ class _MusclesScreenState extends State<MusclesScreen> {
             showSelectedIcon: false,
             onSelectionChanged: (v) => setState(() => _back = v.first),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              FilterChip(
+                avatar: const Icon(Icons.local_fire_department, size: 18),
+                label: const Text('Chaleur'),
+                selected: _heat,
+                onSelected: (v) => setState(() => _heat = v),
+              ),
+              if (_heat)
+                for (final d in const [7, 30, 90]) ...[
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: Text('$d j'),
+                    selected: _heatDays == d,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => _heatDays = d),
+                  ),
+                ],
+            ],
+          ),
+          const SizedBox(height: 8),
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 400),
@@ -139,9 +172,33 @@ class _MusclesScreenState extends State<MusclesScreen> {
                 back: _back,
                 selected: _selected,
                 onTap: _open,
+                heat: _heat ? _heatMap() : null,
               ),
             ),
           ),
+          if (_heat) ...[
+            const SizedBox(height: 8),
+            Container(
+              height: 8,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(4),
+                gradient: LinearGradient(colors: [
+                  heatColor(0.05),
+                  heatColor(0.5),
+                  heatColor(1),
+                ]),
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Peu', style: theme.textTheme.bodySmall),
+                Text('Séries sur $_heatDays jours',
+                    style: theme.textTheme.bodySmall),
+                Text('Beaucoup', style: theme.textTheme.bodySmall),
+              ],
+            ),
+          ],
           const SizedBox(height: 8),
           Text(
               "Touche un groupe musculaire pour voir ses exercices, puis un exercice "

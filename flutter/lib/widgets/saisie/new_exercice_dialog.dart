@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/categorize.dart';
+import '../../models/muscles.dart';
 import '../../models/session.dart';
 
 /// « Nouvel exercice » : renvoie (nom, unité, catégorie).
@@ -14,12 +15,16 @@ class NewExerciceDialog extends StatefulWidget {
   final String initialName;
   final String initialUnite;
 
+  /// Groupes musculaires choisis, appelé à la validation.
+  final ValueChanged<Set<Muscle>>? onGroups;
+
   const NewExerciceDialog(
       {super.key,
       required this.existing,
       this.categories = const {},
       this.initialName = '',
-      this.initialUnite = 'Reps'});
+      this.initialUnite = 'Reps',
+      this.onGroups});
 
   @override
   State<NewExerciceDialog> createState() => _NewExerciceDialogState();
@@ -33,6 +38,8 @@ class _NewExerciceDialogState extends State<NewExerciceDialog> {
   late final _learner = CategoryLearner(widget.categories);
   bool _catChosen = false; // catégorie choisie à la main : plus de proposition
   bool _suggested = false;
+  Set<Muscle> _groups = {};
+  bool _groupsChosen = false; // groupes touchés à la main : plus de proposition
 
   /// Catégories déjà utilisées, les plus fréquentes d'abord.
   late final List<String> _known = () {
@@ -55,6 +62,7 @@ class _NewExerciceDialogState extends State<NewExerciceDialog> {
   String get _defaultCat => _unite == 'Sec' ? 'Force Iso' : 'Musculation';
 
   void _onName(String name) {
+    if (!_groupsChosen) _groups = {...musclesOf(name)};
     if (_catChosen) return;
     final s = _learner.suggest(name);
     _suggested = s != null;
@@ -80,6 +88,7 @@ class _NewExerciceDialogState extends State<NewExerciceDialog> {
     // Exercice déjà connu : on renvoie son nom d'origine (même casse).
     final name =
         findExistingExercise(widget.existing, _name.text) ?? _name.text.trim();
+    widget.onGroups?.call({..._groups});
     Navigator.pop(context, (
       name,
       _unite,
@@ -167,6 +176,31 @@ class _NewExerciceDialogState extends State<NewExerciceDialog> {
                   ],
                 ),
               ],
+              const SizedBox(height: 16),
+              const Text('Groupes musculaires'),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final m in Muscle.values)
+                    FilterChip(
+                      label: Text(m.label),
+                      selected: _groups.contains(m),
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (on) => setState(() {
+                        _groupsChosen = true;
+                        on ? _groups.add(m) : _groups.remove(m);
+                      }),
+                    ),
+                ],
+              ),
+              if (!_groupsChosen && _groups.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('Proposés d\'après le nom',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
             ],
           ),
         ),

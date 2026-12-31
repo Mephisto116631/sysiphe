@@ -104,6 +104,8 @@ const kHelp = <HelpSection>[
         'exercices. L\'icône liste en haut classe plusieurs exercices d\'un '
         'coup dans un ou plusieurs groupes. L\'icône de réglage à côté d\'un exercice change ses '
         'groupes.',
+    'Groupes musculaires → Chaleur : colore les zones selon le nombre de '
+        'séries sur 7, 30 ou 90 jours.',
     'Stats → Groupes musculaires : le volume de chaque groupe par semaine (reps et '
         'secondes séparées) et sa variation sur la période.',
     'Stats → Suivi du poids : la courbe de ton poids (chaque changement est gardé), '
