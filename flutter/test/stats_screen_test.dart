@@ -49,11 +49,6 @@ void main() {
     ],
   ];
 
-  String? shown(WidgetTester t) => t
-      .state<FormFieldState<String>>(
-          find.byType(DropdownButtonFormField<String>))
-      .value;
-
   Future<void> pump(WidgetTester t,
       {Map<String, Object> prefs = const {}}) async {
     SharedPreferences.setMockInitialValues(prefs);
@@ -166,23 +161,25 @@ void main() {
 
   testWidgets('préfiltres : catégorie puis groupe musculaire', (t) async {
     await pump(t);
-    expect(shown(t), 'Planche');
-    // Catégorie Musculation : la planche n'est plus proposée.
+    expect(find.text('Effort pondéré'), findsOneWidget); // planche par défaut
+    // Catégorie Musculation : la planche n'est plus affichée.
     await t.tap(find.byKey(const ValueKey('stats-cat-Musculation')));
     await t.pumpAndSettle();
-    expect(shown(t), isNot('Planche'));
-    expect(shown(t), isNotNull);
-    // Par groupe musculaire : dorsaux → tractions.
+    expect(find.text('Effort pondéré'), findsNothing);
+    // Par groupe musculaire : pectoraux → les pompes (pas de tonnage).
     await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const ValueKey('stats-muscle-dorsaux')));
-    await t.tap(find.byKey(const ValueKey('stats-muscle-dorsaux')));
+    final pec = find.byKey(const ValueKey('stats-muscle-pectoraux'));
+    await t.ensureVisible(pec);
+    await t.tap(pec);
     await t.pumpAndSettle();
-    expect(shown(t), 'Tractions lestées');
-    // Retour à toutes les catégories : le choix reste valide.
-    await t.tap(find.byKey(const ValueKey('stats-cat-all')));
+    expect(find.text('Tonnage (kg)'), findsNothing);
+    // Dorsaux → les tractions lestées (tonnage).
+    final dos = find.byKey(const ValueKey('stats-muscle-dorsaux'));
+    await t.ensureVisible(dos);
+    await t.tap(dos);
     await t.pumpAndSettle();
-    expect(shown(t), 'Tractions lestées');
+    expect(find.text('Tonnage (kg)'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }
