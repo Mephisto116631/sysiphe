@@ -170,6 +170,7 @@ void main() {
     // Par groupe musculaire : dorsaux → tractions.
     await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const ValueKey('stats-muscle-dorsaux')));
     await t.tap(find.byKey(const ValueKey('stats-muscle-dorsaux')));
     await t.pumpAndSettle();
     expect(shown(t), 'Tractions lestées');
