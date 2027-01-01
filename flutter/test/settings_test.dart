@@ -202,7 +202,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Gainage'));
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'Isométrie');
+      await t.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'Isométrie');
       await t.pump();
       await t.tap(find.text('Renommer'));
       await t.pumpAndSettle();
@@ -231,7 +234,10 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Gainage'));
       await t.pumpAndSettle();
-      await t.enterText(find.byType(TextField), 'Musculation');
+      await t.enterText(
+          find.descendant(
+              of: find.byType(AlertDialog), matching: find.byType(TextField)),
+          'Musculation');
       await t.pump();
       expect(find.text('Fusionner'), findsOneWidget);
       expect(find.textContaining('existe déjà'), findsOneWidget);
