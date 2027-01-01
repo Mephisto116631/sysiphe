@@ -87,16 +87,19 @@ void main() {
       // La plus récente en haut ; les autres en faisant défiler (pas de
       // 400 px : la liste s'allonge à chaque version).
       expect(find.text(kChangelog.first.title), findsOneWidget);
-      await t.scrollUntilVisible(find.text('Ta photo de profil'), 400);
+      await t.scrollUntilVisible(find.text('Ta photo de profil'), 400,
+          maxScrolls: 400);
       // Le module Course n'apparaît que dans la version course.
       if (kCourse) {
-        await t.scrollUntilVisible(find.text('Le module Course'), 200);
+        await t.scrollUntilVisible(find.text('Le module Course'), 200,
+            maxScrolls: 400);
       } else {
         await t.drag(find.byType(ListView), const Offset(0, -3000));
         await t.pumpAndSettle();
         expect(find.text('Le module Course'), findsNothing);
       }
-      await t.scrollUntilVisible(find.text('Le chrono qui enchaîne'), 200);
+      await t.scrollUntilVisible(find.text('Le chrono qui enchaîne'), 200,
+          maxScrolls: 400);
       expect(find.text('Le chrono qui enchaîne'), findsOneWidget);
       expect(t.takeException(), isNull);
 
