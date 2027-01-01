@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'records_screen.dart';
+import '../widgets/stats/muscle_volume_view.dart';
 import '../widgets/stats/muscles_stats_tab.dart';
 import '../app_flavor.dart';
 import '../models/categorize.dart';
+import '../models/muscle_progress.dart';
 import '../models/muscles.dart';
 import '../models/perf.dart';
 import '../models/stats.dart';
@@ -214,11 +216,7 @@ class _StatsScreenState extends State<StatsScreen> {
   /// Exercices proposés dans le menu : catégorie, puis groupe si activé.
   List<String> get _visibleExercices => [
         for (final e in _exercices)
-          if (_inCategory(e) &&
-              (!_byMuscle ||
-                  _muscleFilter == null ||
-                  _groupsOf(e).contains(_muscleFilter)))
-            e,
+          if (_inCategory(e)) e,
       ];
 
   /// Garde l'exercice affiché dans la liste filtrée : sinon le plus récent.
@@ -393,26 +391,10 @@ class _StatsScreenState extends State<StatsScreen> {
     UiPrefs.setString('stats_muscle_${widget.userId}', m?.name ?? '');
   }
 
-  Widget _exerciseTab(BuildContext context) {
-    final perfs = _inPeriod.where((p) => p.exercice == _selected).toList();
-    final isPlanche = perfs.isNotEmpty && perfs.first.isPlanche;
-    final isGym = perfs.isNotEmpty && perfs.every((p) => p.isGym);
-    final choices = metricsFor(perfs);
-    final chosen = isPlanche ? _plancheMetric : _metric;
-    final metric = chosen != null && choices.contains(chosen)
-        ? chosen
-        : metricFor(perfs);
-    final points = dailySeries(perfs, metric);
-    final unit = metric.unit(perfs.isEmpty ? 'Sec' : perfs.first.unite);
-    final variantes = isPlanche && _byVariante
-        ? forwardFill(seriesByVariante(perfs, metric: metric))
-        : null;
-
-    final visible = _visibleExercices;
+  /// Puces de catégorie puis interrupteur « Par groupe musculaire ».
+  List<Widget> _filterHeader() {
     final cats = _categoryChoices;
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
+    return [
         if (cats.length > 1)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -444,31 +426,95 @@ class _StatsScreenState extends State<StatsScreen> {
           value: _byMuscle,
           onChanged: _setByMuscle,
         ),
-        if (_byMuscle)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
+    ];
+  }
+
+  /// Mode « par groupe musculaire » : on reste au niveau du groupe (volume en
+  /// répétitions et en secondes), sans refiltrer sur les exercices.
+  Widget _muscleLevelTab(BuildContext context) {
+    final theme = Theme.of(context);
+    final days = _period.days;
+    final volumes = muscleProgress(
+      [
+        for (final p in _all)
+          if (_inCategory(p.exercice)) p,
+      ],
+      _muscleOverrides,
+      days: days,
+    );
+    final choices = _muscleChoices;
+    final current = choices.contains(_muscleFilter)
+        ? _muscleFilter
+        : (volumes.isNotEmpty ? volumes.first.muscle : null) ??
+            (choices.isNotEmpty ? choices.first : null);
+    final volume = volumes.where((v) => v.muscle == current).firstOrNull;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        ..._filterHeader(),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final m in choices) ...[
                   ChoiceChip(
-                    label: const Text('Tous'),
-                    selected: _muscleFilter == null,
-                    onSelected: (_) => _setMuscle(null),
+                    key: ValueKey('stats-muscle-${m.name}'),
+                    label: Text(m.label),
+                    selected: current == m,
+                    onSelected: (_) => _setMuscle(m),
                   ),
-                  for (final m in _muscleChoices) ...[
-                    const SizedBox(width: 6),
-                    ChoiceChip(
-                      key: ValueKey('stats-muscle-${m.name}'),
-                      label: Text(m.label),
-                      selected: _muscleFilter == m,
-                      onSelected: (_) => _setMuscle(m),
-                    ),
-                  ],
+                  const SizedBox(width: 6),
                 ],
-              ),
+              ],
             ),
           ),
+        ),
+        if (current == null)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text('Aucun groupe pour ces exercices.')),
+          )
+        else if (volume == null)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text('Aucune série sur cette période.')),
+          )
+        else ...[
+          Text(current.label, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 2),
+          Text('${volume.sets} séries sur la période',
+              style: theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          MuscleVolumeView(
+              volume: volume, compare: days != null, chartHeight: _chartHeight),
+        ],
+      ],
+    );
+  }
+
+  Widget _exerciseTab(BuildContext context) {
+    if (_byMuscle) return _muscleLevelTab(context);
+    final perfs = _inPeriod.where((p) => p.exercice == _selected).toList();
+    final isPlanche = perfs.isNotEmpty && perfs.first.isPlanche;
+    final isGym = perfs.isNotEmpty && perfs.every((p) => p.isGym);
+    final choices = metricsFor(perfs);
+    final chosen = isPlanche ? _plancheMetric : _metric;
+    final metric = chosen != null && choices.contains(chosen)
+        ? chosen
+        : metricFor(perfs);
+    final points = dailySeries(perfs, metric);
+    final unit = metric.unit(perfs.isEmpty ? 'Sec' : perfs.first.unite);
+    final variantes = isPlanche && _byVariante
+        ? forwardFill(seriesByVariante(perfs, metric: metric))
+        : null;
+
+    final visible = _visibleExercices;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        ..._filterHeader(),
         DropdownButtonFormField<String>(
           value: visible.contains(_selected) ? _selected : null,
           isExpanded: true,

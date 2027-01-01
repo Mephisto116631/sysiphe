@@ -159,27 +159,38 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('préfiltres : catégorie puis groupe musculaire', (t) async {
+  testWidgets('préfiltre catégorie, puis niveau groupe musculaire', (t) async {
     await pump(t);
     expect(find.text('Effort pondéré'), findsOneWidget); // planche par défaut
     // Catégorie Musculation : la planche n'est plus affichée.
     await t.tap(find.byKey(const ValueKey('stats-cat-Musculation')));
     await t.pumpAndSettle();
     expect(find.text('Effort pondéré'), findsNothing);
-    // Par groupe musculaire : pectoraux → les pompes (pas de tonnage).
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+    // Par groupe musculaire : plus de choix d'exercice, on reste au groupe.
     await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
     await t.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    // Pectoraux : les pompes seules (5 séries, 151 reps).
     final pec = find.byKey(const ValueKey('stats-muscle-pectoraux'));
     await t.ensureVisible(pec);
     await t.tap(pec);
     await t.pumpAndSettle();
-    expect(find.text('Tonnage (kg)'), findsNothing);
-    // Dorsaux → les tractions lestées (tonnage).
+    expect(find.text('Pectoraux'), findsWidgets);
+    expect(find.textContaining('151'), findsWidgets);
+    expect(find.text('5 séries sur la période'), findsOneWidget);
+    // Dorsaux : les tractions lestées (5 séries de 8 reps = 40).
     final dos = find.byKey(const ValueKey('stats-muscle-dorsaux'));
     await t.ensureVisible(dos);
     await t.tap(dos);
     await t.pumpAndSettle();
-    expect(find.text('Tonnage (kg)'), findsOneWidget);
+    expect(find.textContaining('40'), findsWidgets);
+    expect(find.textContaining('151'), findsNothing);
+    // On quitte le mode groupe : le menu d'exercices revient.
+    await t.ensureVisible(find.byKey(const ValueKey('stats-by-muscle')));
+    await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
+    await t.pumpAndSettle();
+    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }
