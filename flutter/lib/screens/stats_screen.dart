@@ -144,7 +144,10 @@ class _StatsScreenState extends State<StatsScreen> {
       }
       final recent = [...names]
         ..sort((a, b) => lastDay[b]!.compareTo(lastDay[a]!));
-      final overrides = await MuscleStore.load(widget.userId);
+      // Tests (données fournies) : pas d'accès au profil.
+      final overrides = widget.initialPerfs != null
+          ? const <String, Set<Muscle>>{}
+          : await MuscleStore.load(widget.userId);
       final saved = await UiPrefs.getString('stats_exercice_${widget.userId}');
       if (!mounted) return;
       setState(() {
