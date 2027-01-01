@@ -15,6 +15,12 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.44.1', '1 janv. 2027', 'Stats par groupe musculaire', [
+    '📊 Stats → Exercice → « Par groupe musculaire » : on reste au niveau '
+        'du groupe (volume en reps et en secondes, courbe par semaine), sans '
+        'retomber sur un exercice. La catégorie choisie filtre les exercices '
+        'pris en compte.',
+  ]),
   ChangelogEntry('2.44.0', '31 déc. 2026', 'Stats filtrées et catégories', [
     '🔎 Stats → Exercice : filtre par catégorie (Musculation, Force Iso, '
         'Cardio…), puis option « Par groupe musculaire » pour ne voir que '
