@@ -49,6 +49,11 @@ void main() {
     ],
   ];
 
+  String? shown(WidgetTester t) => t
+      .state<FormFieldState<String>>(
+          find.byType(DropdownButtonFormField<String>))
+      .value;
+
   Future<void> pump(WidgetTester t,
       {Map<String, Object> prefs = const {}}) async {
     SharedPreferences.setMockInitialValues(prefs);
@@ -151,6 +156,27 @@ void main() {
     await t.ensureVisible(tab);
     await t.pumpAndSettle();
     expect(tab, findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('préfiltres : catégorie puis groupe musculaire', (t) async {
+    await pump(t);
+    expect(shown(t), 'Planche');
+    // Catégorie Musculation : la planche n'est plus proposée.
+    await t.tap(find.byKey(const ValueKey('stats-cat-Musculation')));
+    await t.pumpAndSettle();
+    expect(shown(t), isNot('Planche'));
+    expect(shown(t), isNotNull);
+    // Par groupe musculaire : dorsaux → tractions.
+    await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('stats-muscle-dorsaux')));
+    await t.pumpAndSettle();
+    expect(shown(t), 'Tractions lestées');
+    // Retour à toutes les catégories : le choix reste valide.
+    await t.tap(find.byKey(const ValueKey('stats-cat-all')));
+    await t.pumpAndSettle();
+    expect(shown(t), 'Tractions lestées');
     expect(t.takeException(), isNull);
   });
 }

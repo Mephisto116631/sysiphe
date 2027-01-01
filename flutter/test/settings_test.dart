@@ -180,6 +180,63 @@ void main() {
       expect(find.text('Exercices'), findsOneWidget); // sortie du mode
     });
 
+    testWidgets('renommer une catégorie', (t) async {
+      phone(t);
+      final renamed = <String>[];
+      await t.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: ExercisesPage(
+          ops: ExerciseOps(
+            loadPerfs: () async => perfs,
+            loadAssistables: () async => assist,
+            rename: (a, b) async {},
+            setCategory: (a, b) async {},
+            saveAssistables: (a) async {},
+            saveSettings: (m) async {},
+            renameCategory: (a, b) async => renamed.add('$a→$b'),
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('rename-category')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Gainage'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'Isométrie');
+      await t.pump();
+      await t.tap(find.text('Renommer'));
+      await t.pumpAndSettle();
+      expect(renamed, ['Gainage→Isométrie']);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('nom de catégorie existant : fusion proposée', (t) async {
+      phone(t);
+      await t.pumpWidget(MaterialApp(
+        theme: AppTheme.light,
+        home: ExercisesPage(
+          ops: ExerciseOps(
+            loadPerfs: () async => perfs,
+            loadAssistables: () async => assist,
+            rename: (a, b) async {},
+            setCategory: (a, b) async {},
+            saveAssistables: (a) async {},
+            saveSettings: (m) async {},
+            renameCategory: (a, b) async {},
+          ),
+        ),
+      ));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('rename-category')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Gainage'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField), 'Musculation');
+      await t.pump();
+      expect(find.text('Fusionner'), findsOneWidget);
+      expect(find.textContaining('existe déjà'), findsOneWidget);
+    });
+
     testWidgets('sélection : tout, aucun, annuler', (t) async {
       await pump(t);
       await t.tap(find.byKey(const ValueKey('select-mode')));

@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'records_screen.dart';
 import '../widgets/stats/muscles_stats_tab.dart';
 import '../app_flavor.dart';
+import '../models/categorize.dart';
+import '../models/muscles.dart';
 import '../models/perf.dart';
 import '../models/stats.dart';
 import '../services/data_events.dart';
+import '../services/muscle_store.dart';
 import '../services/supabase_service.dart';
 import '../services/ui_prefs.dart';
 import '../theme.dart';
@@ -51,6 +54,13 @@ class _StatsScreenState extends State<StatsScreen> {
   List<Perf> _all = []; // tout l'historique, chargé une fois
   List<String> _exercices = []; // ordre alphabétique (menu)
   String? _selected;
+  // Préfiltres de l'onglet Exercice : catégorie, puis groupe musculaire.
+  String? _catFilter; // null : toutes
+  bool _byMuscle = false;
+  Muscle? _muscleFilter; // null : tous les groupes
+  Map<String, String> _catOf = {};
+  Map<String, DateTime> _lastDay = {};
+  Map<String, Set<Muscle>> _muscleOverrides = {};
   _Period _period = _Period.all;
   // Courbe choisie : planche (effort par défaut, temps, volume) et autres
   // exercices (volume ou tonnage par défaut, meilleure série…). null : celle
@@ -69,6 +79,7 @@ class _StatsScreenState extends State<StatsScreen> {
   @override
   void dispose() {
     dataVersion.removeListener(_onDataChanged);
+    muscleGroupsVersion.removeListener(_loadMuscleOverrides);
     super.dispose();
   }
 
@@ -76,6 +87,7 @@ class _StatsScreenState extends State<StatsScreen> {
   void initState() {
     super.initState();
     dataVersion.addListener(_onDataChanged);
+    muscleGroupsVersion.addListener(_loadMuscleOverrides);
     _restorePrefs();
     _load();
   }
@@ -92,8 +104,15 @@ class _StatsScreenState extends State<StatsScreen> {
     StatMetric? byName(String? n) =>
         StatMetric.values.where((e) => e.name == n).firstOrNull;
     final v = await UiPrefs.getBool('stats_par_variante');
+    final cat = await UiPrefs.getString('stats_cat_${widget.userId}');
+    final byMuscle = await UiPrefs.getBool('stats_par_muscle');
+    final muscle = await UiPrefs.getString('stats_muscle_${widget.userId}');
     if (!mounted) return;
     setState(() {
+      _catFilter = (cat == null || cat.isEmpty) ? null : cat;
+      _byMuscle = byMuscle ?? _byMuscle;
+      _muscleFilter = Muscle.byName(muscle ?? '');
+      _syncSelection();
       for (final e in _Period.values) {
         if (e.name == p) _period = e;
       }
@@ -125,11 +144,15 @@ class _StatsScreenState extends State<StatsScreen> {
       }
       final recent = [...names]
         ..sort((a, b) => lastDay[b]!.compareTo(lastDay[a]!));
+      final overrides = await MuscleStore.load(widget.userId);
       final saved = await UiPrefs.getString('stats_exercice_${widget.userId}');
       if (!mounted) return;
       setState(() {
         _all = all;
         _exercices = names;
+        _lastDay = lastDay;
+        _muscleOverrides = overrides;
+        _catOf = {for (final c in exerciseCategories(all)) c.exercice: c.main};
         if (_selected == null && saved != null && names.contains(saved)) {
           _selected = saved; // dernier exercice regardé
         }
@@ -141,6 +164,7 @@ class _StatsScreenState extends State<StatsScreen> {
               ? planche.first
               : (recent.isNotEmpty ? recent.first : null);
         }
+        _syncSelection();
         _loading = false;
       });
     } catch (e) {
@@ -150,6 +174,62 @@ class _StatsScreenState extends State<StatsScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _loadMuscleOverrides() async {
+    final o = await MuscleStore.load(widget.userId);
+    if (!mounted) return;
+    setState(() {
+      _muscleOverrides = o;
+      _syncSelection();
+    });
+  }
+
+  /// Catégories présentes : les habituelles d'abord, puis les autres.
+  List<String> get _categoryChoices {
+    final cats = {..._catOf.values};
+    const usual = ['Musculation', 'Force Iso', 'Cardio'];
+    return [
+      for (final c in usual)
+        if (cats.contains(c)) c,
+      ...(cats.where((c) => !usual.contains(c)).toList()..sort()),
+    ];
+  }
+
+  Set<Muscle> _groupsOf(String e) =>
+      musclesOf(e, overrides: _muscleOverrides);
+
+  bool _inCategory(String e) => _catFilter == null || _catOf[e] == _catFilter;
+
+  /// Groupes qui ont au moins un exercice dans la catégorie choisie.
+  List<Muscle> get _muscleChoices => [
+        for (final m in Muscle.values)
+          if (_exercices.any((e) => _inCategory(e) && _groupsOf(e).contains(m)))
+            m,
+      ];
+
+  /// Exercices proposés dans le menu : catégorie, puis groupe si activé.
+  List<String> get _visibleExercices => [
+        for (final e in _exercices)
+          if (_inCategory(e) &&
+              (!_byMuscle ||
+                  _muscleFilter == null ||
+                  _groupsOf(e).contains(_muscleFilter)))
+            e,
+      ];
+
+  /// Garde l'exercice affiché dans la liste filtrée : sinon le plus récent.
+  void _syncSelection() {
+    final visible = _visibleExercices;
+    if (visible.contains(_selected)) return;
+    if (visible.isEmpty) {
+      _selected = null;
+      return;
+    }
+    _selected = visible.reduce((a, b) =>
+        (_lastDay[a] ?? DateTime(0)).isAfter(_lastDay[b] ?? DateTime(0))
+            ? a
+            : b);
   }
 
   /// Séries de la période choisie (tous exercices).
@@ -283,6 +363,33 @@ class _StatsScreenState extends State<StatsScreen> {
           planche ? Icons.timer_outlined : Icons.emoji_events_outlined,
       };
 
+  void _setCat(String? c) {
+    setState(() {
+      _catFilter = c;
+      if (_muscleFilter != null && !_muscleChoices.contains(_muscleFilter)) {
+        _muscleFilter = null;
+      }
+      _syncSelection();
+    });
+    UiPrefs.setString('stats_cat_${widget.userId}', c ?? '');
+  }
+
+  void _setByMuscle(bool on) {
+    setState(() {
+      _byMuscle = on;
+      _syncSelection();
+    });
+    UiPrefs.setBool('stats_par_muscle', on);
+  }
+
+  void _setMuscle(Muscle? m) {
+    setState(() {
+      _muscleFilter = m;
+      _syncSelection();
+    });
+    UiPrefs.setString('stats_muscle_${widget.userId}', m?.name ?? '');
+  }
+
   Widget _exerciseTab(BuildContext context) {
     final perfs = _inPeriod.where((p) => p.exercice == _selected).toList();
     final isPlanche = perfs.isNotEmpty && perfs.first.isPlanche;
@@ -298,14 +405,74 @@ class _StatsScreenState extends State<StatsScreen> {
         ? forwardFill(seriesByVariante(perfs, metric: metric))
         : null;
 
+    final visible = _visibleExercices;
+    final cats = _categoryChoices;
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (cats.length > 1)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ChoiceChip(
+                  key: const ValueKey('stats-cat-all'),
+                  label: const Text('Toutes'),
+                  selected: _catFilter == null,
+                  onSelected: (_) => _setCat(null),
+                ),
+                for (final c in cats) ...[
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    key: ValueKey('stats-cat-$c'),
+                    label: Text(c),
+                    selected: _catFilter == c,
+                    onSelected: (_) => _setCat(c),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        SwitchListTile(
+          key: const ValueKey('stats-by-muscle'),
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Par groupe musculaire'),
+          value: _byMuscle,
+          onChanged: _setByMuscle,
+        ),
+        if (_byMuscle)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: const Text('Tous'),
+                    selected: _muscleFilter == null,
+                    onSelected: (_) => _setMuscle(null),
+                  ),
+                  for (final m in _muscleChoices) ...[
+                    const SizedBox(width: 6),
+                    ChoiceChip(
+                      key: ValueKey('stats-muscle-${m.name}'),
+                      label: Text(m.label),
+                      selected: _muscleFilter == m,
+                      onSelected: (_) => _setMuscle(m),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         DropdownButtonFormField<String>(
-          value: _selected,
+          value: visible.contains(_selected) ? _selected : null,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Exercice'),
-          items: _exercices
+          decoration: InputDecoration(
+              labelText: 'Exercice',
+              hintText: visible.isEmpty ? 'Aucun exercice' : null),
+          items: visible
               .map((e) => DropdownMenuItem(
                   value: e, child: Text(e, overflow: TextOverflow.ellipsis)))
               .toList(),
