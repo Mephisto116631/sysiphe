@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.44.0', '31 déc. 2026', 'Stats filtrées et catégories', [
+    '🔎 Stats → Exercice : filtre par catégorie (Musculation, Force Iso, '
+        'Cardio…), puis option « Par groupe musculaire » pour ne voir que '
+        'les exercices d\'un groupe.',
+    '🏷️ Réglages → Exercices : classe tes exercices par groupe musculaire '
+        '(un par un, ou en cochant plusieurs).',
+    '✏️ Réglages → Exercices : renomme ou fusionne tes catégories.',
+  ]),
   ChangelogEntry('2.43.0', '31 déc. 2026', 'Chaleur et fiche exercice', [
     '🔥 Groupes musculaires → « Chaleur » : les zones se colorent du jaune '
         'au rouge selon le nombre de séries sur 7, 30 ou 90 jours.',

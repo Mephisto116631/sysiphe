@@ -66,12 +66,14 @@ void main() {
     await pump(t);
     expect(find.text('Effort pondéré'), findsOneWidget);
     expect(find.byType(MultiLineChart), findsOneWidget);
+    await t.ensureVisible(find.text('Par variante'));
     await t.tap(find.text('Par variante'));
     await t.pumpAndSettle();
     expect(find.text('Effort pondéré par variante'), findsOneWidget);
     // Légende : la variante la plus dure d'abord, chacune masquable.
     expect(find.text('Straddle'), findsOneWidget);
     expect(find.text('Tuck'), findsOneWidget);
+    await t.ensureVisible(find.text('Tuck'));
     await t.tap(find.text('Tuck'));
     await t.pumpAndSettle();
     final chart = t.widget<MultiLineChart>(find.byType(MultiLineChart));
@@ -85,6 +87,7 @@ void main() {
   testWidgets('Exercice : volume par défaut, ou meilleure série', (t) async {
     await pump(t, prefs: {'stats_exercice_u': 'Pompes'});
     expect(find.text('Volume'), findsWidgets);
+    await t.ensureVisible(find.text('Meilleure série'));
     await t.tap(find.text('Meilleure série'));
     await t.pumpAndSettle();
     expect(find.text('Meilleure valeur'), findsOneWidget);
@@ -96,6 +99,7 @@ void main() {
   testWidgets('Planche : effort, temps ou volume (secondes du jour)',
       (t) async {
     await pump(t);
+    await t.ensureVisible(find.text('Volume'));
     await t.tap(find.text('Volume'));
     await t.pumpAndSettle();
     // Jour le plus récent : 31 s (Tuck) + 10 s (Straddle) = 41 s.
@@ -113,6 +117,7 @@ void main() {
     await pump(t, prefs: {'stats_exercice_u': 'Tractions lestées'});
     expect(find.text('Tonnage (kg)'), findsOneWidget);
     expect(find.text('Meilleure série'), findsOneWidget);
+    await t.ensureVisible(find.text('Volume'));
     await t.tap(find.text('Volume'));
     await t.pumpAndSettle();
     final chart = t.widget<MultiLineChart>(find.byType(MultiLineChart));
@@ -151,6 +156,30 @@ void main() {
     await t.ensureVisible(tab);
     await t.pumpAndSettle();
     expect(tab, findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('préfiltres : catégorie puis groupe musculaire', (t) async {
+    await pump(t);
+    expect(find.text('Effort pondéré'), findsOneWidget); // planche par défaut
+    // Catégorie Musculation : la planche n'est plus affichée.
+    await t.tap(find.byKey(const ValueKey('stats-cat-Musculation')));
+    await t.pumpAndSettle();
+    expect(find.text('Effort pondéré'), findsNothing);
+    // Par groupe musculaire : pectoraux → les pompes (pas de tonnage).
+    await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
+    await t.pumpAndSettle();
+    final pec = find.byKey(const ValueKey('stats-muscle-pectoraux'));
+    await t.ensureVisible(pec);
+    await t.tap(pec);
+    await t.pumpAndSettle();
+    expect(find.text('Tonnage (kg)'), findsNothing);
+    // Dorsaux → les tractions lestées (tonnage).
+    final dos = find.byKey(const ValueKey('stats-muscle-dorsaux'));
+    await t.ensureVisible(dos);
+    await t.tap(dos);
+    await t.pumpAndSettle();
+    expect(find.text('Tonnage (kg)'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

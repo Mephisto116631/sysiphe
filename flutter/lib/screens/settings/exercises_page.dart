@@ -12,6 +12,7 @@ import '../../theme.dart';
 import '../../widgets/category_picker.dart';
 import '../../widgets/intensity_dialog.dart';
 import '../model_screen.dart';
+import '../muscle_assign_screen.dart';
 import '../../widgets/load_error.dart';
 import 'common.dart';
 
@@ -21,6 +22,10 @@ class ExerciseOps {
   final Future<Set<String>> Function() loadAssistables;
   final Future<void> Function(String from, String to) rename;
   final Future<void> Function(String exercice, String categorie) setCategory;
+
+  /// Renomme (ou fusionne) une catégorie sur tout l'historique ; null : pas
+  /// de renommage proposé.
+  final Future<void> Function(String from, String to)? renameCategory;
   final Future<void> Function(Set<String> assistables) saveAssistables;
 
   /// Réglages du profil : planche activée, couleurs d'intensité.
@@ -36,6 +41,7 @@ class ExerciseOps {
     required this.setCategory,
     required this.saveAssistables,
     required this.saveSettings,
+    this.renameCategory,
     this.userId,
   });
 
@@ -49,6 +55,7 @@ class ExerciseOps {
       },
       rename: (from, to) => s.perfs.renameExercice(userId, from, to),
       setCategory: (ex, c) => s.perfs.setExerciseCategory(userId, ex, c),
+      renameCategory: (a, b) => s.perfs.renameCategory(userId, a, b),
       saveAssistables: (a) =>
           s.settings.saveSettings(userId, {'assistable_exercises': a.toList()..sort()}),
       saveSettings: (m) => s.settings.saveSettings(userId, m),
@@ -386,6 +393,90 @@ class _ExercisesPageState extends State<ExercisesPage> {
     }, '${chosen.length} exercice${chosen.length > 1 ? 's' : ''} → $picked');
   }
 
+  /// Écran de classement par groupe musculaire (même que dans Groupes).
+  Future<void> _classify() async {
+    final uid = widget.ops.userId;
+    if (uid == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => MuscleAssignScreen(userId: uid)),
+    );
+  }
+
+  /// Groupes musculaires des exercices cochés (ajouter ou remplacer).
+  Future<void> _bulkGroups() async {
+    final uid = widget.ops.userId;
+    if (uid == null || _selected.isEmpty) return;
+    final names = {..._selected};
+    final res = await showDialog<(Set<Muscle>, bool)>(
+      context: context,
+      builder: (_) => MuscleGroupsDialog(
+        title: '${names.length} exercice${names.length > 1 ? 's' : ''}',
+        bulk: true,
+      ),
+    );
+    if (res == null) return;
+    final overrides = await MuscleStore.load(uid);
+    await MuscleStore.save(
+        uid, assignGroups(overrides, names, res.$1, add: res.$2));
+    if (!mounted) return;
+    _exitSelect();
+    showSnack(context,
+        '${names.length} exercice${names.length > 1 ? 's' : ''} classé${names.length > 1 ? 's' : ''}');
+  }
+
+  /// Catégories utilisées : nom, nombre d'exercices et de séries.
+  Map<String, (int, int)> get _categoryStats {
+    final out = <String, (int, int)>{};
+    for (final i in _items) {
+      i.counts.forEach((k, v) {
+        final cur = out[k] ?? (0, 0);
+        out[k] = (cur.$1 + 1, cur.$2 + v);
+      });
+    }
+    return out;
+  }
+
+  Future<void> _renameCategory() async {
+    final rename = widget.ops.renameCategory;
+    if (rename == null) return;
+    final stats = _categoryStats;
+    final names = stats.keys.toList()
+      ..sort((a, b) => stats[b]!.$2.compareTo(stats[a]!.$2));
+    final from = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text('Renommer une catégorie',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            ),
+            for (final c in names)
+              ListTile(
+                leading: const Icon(Icons.label_outline),
+                title: Text(c),
+                subtitle: Text(
+                    '${stats[c]!.$1} exercice${stats[c]!.$1 > 1 ? 's' : ''} · '
+                    '${stats[c]!.$2} séries'),
+                onTap: () => Navigator.pop(ctx, c),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (from == null || !mounted) return;
+    final to = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameCategoryDialog(from: from, existing: names),
+    );
+    if (to == null || to == from) return;
+    await _run(() => rename(from, to), 'Catégorie « $from » → « $to »');
+  }
+
   @override
   Widget build(BuildContext context) {
     final selectable = _selectable;
@@ -413,6 +504,20 @@ class _ExercisesPageState extends State<ExercisesPage> {
           : AppBar(
               title: const Text('Exercices'),
               actions: [
+                if (widget.ops.userId != null)
+                  IconButton(
+                    key: const ValueKey('classify-groups'),
+                    icon: const Icon(Icons.accessibility_new_outlined),
+                    tooltip: 'Classer par groupe musculaire',
+                    onPressed: _classify,
+                  ),
+                if (widget.ops.renameCategory != null)
+                  IconButton(
+                    key: const ValueKey('rename-category'),
+                    icon: const Icon(Icons.drive_file_rename_outline),
+                    tooltip: 'Renommer une catégorie',
+                    onPressed: _renameCategory,
+                  ),
                 if (selectable.length > 1)
                   IconButton(
                     key: const ValueKey('select-mode'),
@@ -427,11 +532,28 @@ class _ExercisesPageState extends State<ExercisesPage> {
           : SafeArea(
               child: Padding(
                 padding: const EdgeInsets.all(12),
-                child: FilledButton.icon(
-                  key: const ValueKey('bulk-category'),
-                  icon: const Icon(Icons.label_outline),
-                  label: const Text('Changer la catégorie'),
-                  onPressed: _selected.isEmpty ? null : _bulkCategory,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        key: const ValueKey('bulk-category'),
+                        icon: const Icon(Icons.label_outline),
+                        label: const Text('Catégorie'),
+                        onPressed: _selected.isEmpty ? null : _bulkCategory,
+                      ),
+                    ),
+                    if (widget.ops.userId != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          key: const ValueKey('bulk-groups'),
+                          icon: const Icon(Icons.accessibility_new_outlined),
+                          label: const Text('Groupes'),
+                          onPressed: _selected.isEmpty ? null : _bulkGroups,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -495,6 +617,72 @@ class _ExercisesPageState extends State<ExercisesPage> {
                     ),
                   ],
                 ),
+    );
+  }
+}
+
+/// Nouveau nom d'une catégorie ; un nom déjà utilisé fusionne les deux.
+class _RenameCategoryDialog extends StatefulWidget {
+  final String from;
+  final List<String> existing;
+
+  const _RenameCategoryDialog({required this.from, required this.existing});
+
+  @override
+  State<_RenameCategoryDialog> createState() => _RenameCategoryDialogState();
+}
+
+class _RenameCategoryDialogState extends State<_RenameCategoryDialog> {
+  late final TextEditingController _name =
+      TextEditingController(text: widget.from);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  String get _value => _name.text.trim();
+
+  bool get _merge =>
+      _value != widget.from && widget.existing.contains(_value);
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Renommer « ${widget.from} »'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _name,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(labelText: 'Nouveau nom'),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (_merge)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                'Cette catégorie existe déjà : les exercices la rejoindront.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Annuler')),
+        FilledButton(
+          onPressed: _value.isEmpty || _value == widget.from
+              ? null
+              : () => Navigator.pop(context, _value),
+          child: Text(_merge ? 'Fusionner' : 'Renommer'),
+        ),
+      ],
     );
   }
 }

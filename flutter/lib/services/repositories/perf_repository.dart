@@ -157,6 +157,18 @@ class PerfRepository {
         .eq('exercice', exercice);
   }
 
+  /// Renomme une catégorie sur tout l'historique ; si [to] existe déjà, les
+  /// deux sont fusionnées. Une catégorie vide compte comme « Musculation ».
+  Future<void> renameCategory(String userId, String from, String to) async {
+    final q = _db.from('perfs').update({'categorie': to.trim()}).eq('user_id', userId);
+    if (from == 'Musculation') {
+      await q.or('categorie.eq.Musculation,categorie.is.null,categorie.eq.');
+    } else {
+      final quoted = from.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+      await q.or('categorie.eq."$quoted"');
+    }
+  }
+
   /// Insère plusieurs séries en une requête (saisie « 12 10 8 »).
   /// Renvoie true si elles sont envoyées, false si elles attendent le réseau
   /// (enregistrées sur le téléphone, envoyées automatiquement plus tard).
