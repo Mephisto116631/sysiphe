@@ -1,6 +1,6 @@
 name: sysiphe
 description: Sysiphe — suivi d'entraînement natif Flutter
-version: 2.44.1+1
+version: 2.45.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'

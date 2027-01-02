@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'records_screen.dart';
 import '../widgets/stats/muscle_volume_view.dart';
-import '../widgets/stats/muscles_stats_tab.dart';
+import '../widgets/stats/exercise_search_sheet.dart';
+import '../widgets/stats/stats_summary_sections.dart';
 import '../app_flavor.dart';
 import '../models/categorize.dart';
 import '../models/muscle_progress.dart';
@@ -50,8 +51,8 @@ class StatsScreen extends StatefulWidget {
 }
 
 class _StatsScreenState extends State<StatsScreen> {
-  /// Exercice, Bilan, Muscles, (Course), Suivi du poids, Records.
-  static const _tabCount = kCourse ? 6 : 5;
+  /// Résumé, Détail, (Course), Poids.
+  static const _tabCount = kCourse ? 4 : 3;
 
   List<Perf> _all = []; // tout l'historique, chargé une fois
   List<String> _exercices = []; // ordre alphabétique (menu)
@@ -255,16 +256,13 @@ class _StatsScreenState extends State<StatsScreen> {
                 tooltip: 'Actualiser'),
           ],
           bottom: const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            labelPadding: EdgeInsets.symmetric(horizontal: 8),
+            isScrollable: kCourse,
+            tabAlignment: kCourse ? TabAlignment.start : null,
             tabs: [
-              Tab(text: 'Exercice'),
-              Tab(text: 'Bilan'),
-              Tab(text: 'Groupes musculaires'),
+              Tab(text: 'Résumé'),
+              Tab(text: 'Détail'),
               if (kCourse) Tab(text: 'Course'),
-              Tab(text: 'Suivi du poids'),
-              Tab(text: 'Records'),
+              Tab(text: 'Poids'),
             ],
           ),
         ),
@@ -274,29 +272,14 @@ class _StatsScreenState extends State<StatsScreen> {
                 ? LoadError(error: _error!, onRetry: _load)
                 : Column(
                         children: [
-                          // La période ne sert pas aux records (dernier onglet).
-                          Builder(builder: (ctx) {
-                            final c = DefaultTabController.of(ctx);
-                            return AnimatedBuilder(
-                              animation: c.animation!,
-                              builder: (_, __) =>
-                                  c.animation!.value > _tabCount - 1.5
-                                      ? const SizedBox.shrink()
-                                      : Padding(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              16, 12, 16, 0),
-                                          child: _periodSelector(),
-                                        ),
-                            );
-                          }),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                            child: _periodSelector(),
+                          ),
                           Expanded(
                             child: TabBarView(children: [
+                              Builder(builder: _summaryTab),
                               _exerciseTab(context),
-                              Builder(builder: _bilanTab),
-                              MusclesStatsTab(
-                                  userId: widget.userId,
-                                  perfs: _all,
-                                  days: _period.days),
                               if (kCourse)
                                 CourseStatsTab(
                                     userId: widget.userId,
@@ -305,8 +288,6 @@ class _StatsScreenState extends State<StatsScreen> {
                                   userId: widget.userId,
                                   days: _period.days,
                                   sessionDays: [for (final p in _all) p.date]),
-                              RecordsScreen(
-                                  userId: widget.userId, embedded: true),
                             ]),
                           ),
                         ],
@@ -375,6 +356,14 @@ class _StatsScreenState extends State<StatsScreen> {
     UiPrefs.setString('stats_cat_${widget.userId}', c ?? '');
   }
 
+  Future<void> _pickExercise(List<String> visible) async {
+    final e = await pickStatsExercise(context, visible,
+        lastDay: _lastDay, current: _selected);
+    if (e == null || !mounted) return;
+    setState(() => _selected = e);
+    await UiPrefs.setString('stats_exercice_${widget.userId}', e);
+  }
+
   void _setByMuscle(bool on) {
     setState(() {
       _byMuscle = on;
@@ -395,6 +384,26 @@ class _StatsScreenState extends State<StatsScreen> {
   List<Widget> _filterHeader() {
     final cats = _categoryChoices;
     return [
+        SizedBox(
+          width: double.infinity,
+          child: SegmentedButton<bool>(
+            key: const ValueKey('stats-mode'),
+            segments: const [
+              ButtonSegment(
+                  value: false,
+                  label: Text('Par exercice'),
+                  icon: Icon(Icons.fitness_center, size: 18)),
+              ButtonSegment(
+                  value: true,
+                  label: Text('Par groupe'),
+                  icon: Icon(Icons.accessibility_new, size: 18)),
+            ],
+            selected: {_byMuscle},
+            showSelectedIcon: false,
+            onSelectionChanged: (v) => _setByMuscle(v.first),
+          ),
+        ),
+        const SizedBox(height: 8),
         if (cats.length > 1)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -418,14 +427,7 @@ class _StatsScreenState extends State<StatsScreen> {
               ],
             ),
           ),
-        SwitchListTile(
-          key: const ValueKey('stats-by-muscle'),
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Par groupe musculaire'),
-          value: _byMuscle,
-          onChanged: _setByMuscle,
-        ),
+        const SizedBox(height: 8),
     ];
   }
 
@@ -515,22 +517,19 @@ class _StatsScreenState extends State<StatsScreen> {
       padding: const EdgeInsets.all(16),
       children: [
         ..._filterHeader(),
-        DropdownButtonFormField<String>(
-          value: visible.contains(_selected) ? _selected : null,
-          isExpanded: true,
-          decoration: InputDecoration(
-              labelText: 'Exercice',
-              hintText: visible.isEmpty ? 'Aucun exercice' : null),
-          items: visible
-              .map((e) => DropdownMenuItem(
-                  value: e, child: Text(e, overflow: TextOverflow.ellipsis)))
-              .toList(),
-          onChanged: (v) {
-            setState(() => _selected = v);
-            if (v != null) {
-              UiPrefs.setString('stats_exercice_${widget.userId}', v);
-            }
-          },
+        InkWell(
+          key: const ValueKey('stats-pick-exercise'),
+          onTap: visible.isEmpty ? null : () => _pickExercise(visible),
+          child: InputDecorator(
+            decoration: const InputDecoration(
+                labelText: 'Exercice', suffixIcon: Icon(Icons.search)),
+            child: Text(
+              visible.contains(_selected)
+                  ? _selected!
+                  : (visible.isEmpty ? 'Aucun exercice' : 'Choisir…'),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ),
         if (choices.length > 1) ...[
           const SizedBox(height: 8),
@@ -637,13 +636,33 @@ class _StatsScreenState extends State<StatsScreen> {
     return d > 0 ? '+$d' : (d < 0 ? '−${-d}' : '=');
   }
 
+  /// Ouvre l'exercice dans l'onglet Détail.
   void _openExercise(BuildContext context, String e) {
-    setState(() => _selected = e);
+    setState(() {
+      _byMuscle = false;
+      _catFilter = null;
+      _selected = e;
+    });
     UiPrefs.setString('stats_exercice_${widget.userId}', e);
-    DefaultTabController.of(context).animateTo(0);
+    UiPrefs.setBool('stats_par_muscle', false);
+    UiPrefs.setString('stats_cat_${widget.userId}', '');
+    DefaultTabController.of(context).animateTo(1);
   }
 
-  Widget _bilanTab(BuildContext context) {
+  /// Ouvre le groupe musculaire dans l'onglet Détail.
+  void _openGroup(BuildContext context, Muscle m) {
+    setState(() {
+      _byMuscle = true;
+      _catFilter = null;
+      _muscleFilter = m;
+    });
+    UiPrefs.setBool('stats_par_muscle', true);
+    UiPrefs.setString('stats_cat_${widget.userId}', '');
+    UiPrefs.setString('stats_muscle_${widget.userId}', m.name);
+    DefaultTabController.of(context).animateTo(1);
+  }
+
+  Widget _summaryTab(BuildContext context) {
     final period = _inPeriod;
     final days = _period.days;
     List<Perf>? prev;
@@ -727,6 +746,24 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
             ]),
           ),
+        const SizedBox(height: 24),
+        MuscleBarsSection(
+          perfs: _all,
+          overrides: _muscleOverrides,
+          days: days,
+          onOpen: (m) => _openGroup(context, m),
+        ),
+        const SizedBox(height: 24),
+        RecentRecordsSection(
+          perfs: _all,
+          days: days,
+          onOpenExercise: (e) => _openExercise(context, e),
+          onAll: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => RecordsScreen(userId: widget.userId)),
+          ),
+        ),
       ],
     );
   }
