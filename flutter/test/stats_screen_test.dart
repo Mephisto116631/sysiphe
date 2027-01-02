@@ -49,8 +49,9 @@ void main() {
     ],
   ];
 
+  /// Ouvre les Stats et va sur l'onglet Détail (le Résumé est l'accueil).
   Future<void> pump(WidgetTester t,
-      {Map<String, Object> prefs = const {}}) async {
+      {Map<String, Object> prefs = const {}, bool detail = true}) async {
     SharedPreferences.setMockInitialValues(prefs);
     t.view.physicalSize = const Size(360 * 3, 780 * 3);
     t.view.devicePixelRatio = 3;
@@ -60,6 +61,10 @@ void main() {
       home: StatsScreen(userId: 'u', initialPerfs: perfs),
     ));
     await t.pumpAndSettle();
+    if (detail) {
+      await t.tap(find.text('Détail'));
+      await t.pumpAndSettle();
+    }
   }
 
   testWidgets('Exercice : planche par défaut, courbe par variante', (t) async {
@@ -131,11 +136,11 @@ void main() {
     expect(find.text('Meilleure valeur'), findsOneWidget);
   });
 
-  testWidgets('Bilan : progression par exercice, ouvre la courbe', (t) async {
+  testWidgets('Résumé : progression par exercice, ouvre la courbe', (t) async {
     await pump(t, prefs: {'stats_period': 'd30'});
     expect(find.text('Comparer'), findsNothing);
     expect(find.text('Catégories'), findsNothing);
-    await t.tap(find.text('Bilan'));
+    await t.tap(find.text('Résumé'));
     await t.pumpAndSettle();
     expect(find.text('Progression par exercice'), findsOneWidget);
     expect(find.text('Séances'), findsOneWidget);
@@ -143,16 +148,16 @@ void main() {
     expect(row, findsOneWidget);
     await t.tap(row);
     await t.pumpAndSettle();
-    // Onglet Exercice, sur les pompes.
+    // Onglet Détail, sur les pompes.
     expect(find.text('Meilleure série'), findsOneWidget);
     expect((await SharedPreferences.getInstance()).getString('stats_exercice_u'),
         'Pompes');
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Suivi du poids : onglet présent', (t) async {
+  testWidgets('Poids : onglet présent', (t) async {
     await pump(t);
-    final tab = find.text('Suivi du poids');
+    final tab = find.text('Poids');
     await t.ensureVisible(tab);
     await t.pumpAndSettle();
     expect(tab, findsOneWidget);
@@ -166,11 +171,11 @@ void main() {
     await t.tap(find.byKey(const ValueKey('stats-cat-Musculation')));
     await t.pumpAndSettle();
     expect(find.text('Effort pondéré'), findsNothing);
-    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
-    // Par groupe musculaire : plus de choix d'exercice, on reste au groupe.
-    await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
+    expect(find.byKey(const ValueKey('stats-pick-exercise')), findsOneWidget);
+    // Par groupe : plus de choix d'exercice, on reste au niveau du groupe.
+    await t.tap(find.text('Par groupe'));
     await t.pumpAndSettle();
-    expect(find.byType(DropdownButtonFormField<String>), findsNothing);
+    expect(find.byKey(const ValueKey('stats-pick-exercise')), findsNothing);
     // Pectoraux : les pompes seules (5 séries, 151 reps).
     final pec = find.byKey(const ValueKey('stats-muscle-pectoraux'));
     await t.ensureVisible(pec);
@@ -186,11 +191,40 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('40'), findsWidgets);
     expect(find.textContaining('151'), findsNothing);
-    // On quitte le mode groupe : le menu d'exercices revient.
-    await t.ensureVisible(find.byKey(const ValueKey('stats-by-muscle')));
-    await t.tap(find.byKey(const ValueKey('stats-by-muscle')));
+    // Retour au mode exercice : la recherche d'exercice revient.
+    await t.tap(find.text('Par exercice'));
     await t.pumpAndSettle();
-    expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+    expect(find.byKey(const ValueKey('stats-pick-exercise')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Résumé : groupes et records, un groupe ouvre le détail',
+      (t) async {
+    await pump(t, detail: false);
+    expect(find.text('Groupes musculaires'), findsOneWidget);
+    expect(find.text('Records récents'), findsOneWidget);
+    final row = find.byKey(const ValueKey('resume-group-pectoraux'));
+    await t.ensureVisible(row);
+    await t.tap(row);
+    await t.pumpAndSettle();
+    // Détail, niveau groupe : pas de choix d'exercice.
+    expect(find.byKey(const ValueKey('stats-pick-exercise')), findsNothing);
+    expect(find.textContaining('séries sur la période'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Détail : recherche d\'exercice', (t) async {
+    await pump(t);
+    await t.tap(find.byKey(const ValueKey('stats-pick-exercise')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const ValueKey('stats-search')), 'pomp');
+    await t.pumpAndSettle();
+    expect(find.text('Tractions lestées'), findsNothing);
+    await t.tap(find.text('Pompes'));
+    await t.pumpAndSettle();
+    expect(find.text('Meilleure série'), findsOneWidget); // pompes, en reps
+    expect((await SharedPreferences.getInstance()).getString('stats_exercice_u'),
+        'Pompes');
     expect(t.takeException(), isNull);
   });
 }

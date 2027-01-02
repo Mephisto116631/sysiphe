@@ -98,7 +98,10 @@ const kHelp = <HelpSection>[
         'en étais proche. Un point orange marque un record battu. Touche un '
         'jour pour son détail. Tu y trouves aussi ton temps de récupération. « Repos le plus efficace » : '
         'les jours de repos qui précèdent tes meilleures séances.',
-    'Stats → Records : ta meilleure série et ta meilleure séance pour chaque '
+    'Stats → Résumé : ta progression par exercice, le volume par groupe '
+        'musculaire et tes records récents ; touche une ligne pour ouvrir le '
+        'détail. Détail : un exercice (avec recherche) ou un groupe.',
+    'Records : ta meilleure série et ta meilleure séance pour chaque '
         'exercice.',
     'Groupes musculaires : touche un groupe sur l\'illustration (Face / Dos) pour voir ses '
         'exercices. L\'icône liste en haut classe plusieurs exercices d\'un '
@@ -106,9 +109,7 @@ const kHelp = <HelpSection>[
         'groupes.',
     'Groupes musculaires → Chaleur : colore les zones selon le nombre de '
         'séries sur 7, 30 ou 90 jours.',
-    'Stats → Groupes musculaires : le volume de chaque groupe par semaine (reps et '
-        'secondes séparées) et sa variation sur la période.',
-    'Stats → Suivi du poids : la courbe de ton poids (chaque changement est gardé), '
+    'Stats → Poids : la courbe de ton poids (chaque changement est gardé), '
         'ton IMC, ta masse grasse estimée, tes calories par jour et ton poids '
         'conseillé. « Nouvelle pesée » pour noter ton poids ; touche la ligne '
         'taille · année · sexe pour modifier ton profil.',

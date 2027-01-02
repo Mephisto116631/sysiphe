@@ -15,6 +15,14 @@ class ChangelogEntry {
 }
 
 const kChangelog = <ChangelogEntry>[
+  ChangelogEntry('2.45.0', '1 janv. 2027', 'Stats simplifiées', [
+    '📊 Stats en 3 onglets : Résumé, Détail, Poids. Le Résumé réunit ta '
+        'progression par exercice, le volume par groupe musculaire et tes '
+        'records récents.',
+    '🔎 Détail : choix « Par exercice » ou « Par groupe », et une recherche '
+        'd\'exercice (les plus récents d\'abord) à la place de la liste.',
+    '🏆 « Tous les records » s\'ouvre depuis le Résumé.',
+  ]),
   ChangelogEntry('2.44.1', '1 janv. 2027', 'Stats par groupe musculaire', [
     '📊 Stats → Exercice → « Par groupe musculaire » : on reste au niveau '
         'du groupe (volume en reps et en secondes, courbe par semaine), sans '
