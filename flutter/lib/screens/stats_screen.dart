@@ -361,7 +361,7 @@ class _StatsScreenState extends State<StatsScreen> {
         lastDay: _lastDay, current: _selected);
     if (e == null || !mounted) return;
     setState(() => _selected = e);
-    UiPrefs.setString('stats_exercice_${widget.userId}', e);
+    await UiPrefs.setString('stats_exercice_${widget.userId}', e);
   }
 
   void _setByMuscle(bool on) {
