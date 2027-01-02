@@ -201,10 +201,20 @@ void main() {
   testWidgets('Résumé : groupes et records, un groupe ouvre le détail',
       (t) async {
     await pump(t, detail: false);
+    // La liste est paresseuse : on défile jusqu'à chaque section.
+    Future<void> scrollTo(Finder f) => t.scrollUntilVisible(f, 300,
+        scrollable: find
+            .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable))
+            .first);
+    await scrollTo(find.text('Groupes musculaires'));
     expect(find.text('Groupes musculaires'), findsOneWidget);
-    expect(find.text('Records récents'), findsOneWidget);
     final row = find.byKey(const ValueKey('resume-group-pectoraux'));
-    await t.ensureVisible(row);
+    await scrollTo(row);
+    await scrollTo(find.text('Records récents'));
+    expect(find.text('Records récents'), findsOneWidget);
+    await scrollTo(row);
     await t.tap(row);
     await t.pumpAndSettle();
     // Détail, niveau groupe : pas de choix d'exercice.
